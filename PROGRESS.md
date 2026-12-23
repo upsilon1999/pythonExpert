@@ -2,18 +2,18 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**2 / 38 已完成（5.3%）**  
-> **最近更新**：2026-12-23（完成 `M01-L02` 交付与三步走审查定稿）
+> **当前进度**：**3 / 38 已完成（7.9%）**  
+> **最近更新**：2026-12-23（完成 `M01-L03` 交付与三步走审查定稿）
 
 ---
 
-## 阶段一（M01）：计算机通识与现代开发环境基石（2 / 4）
+## 阶段一（M01）：计算机通识与现代开发环境基石（3 / 4）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 环境 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **M01-L01** | 破除黑框恐惧：Windows PowerShell、文件系统与环境变量 | ✅ 已完成 | `docs/M01_foundation/M01-L01_powershell_and_env.md` | `demos/M01/L01/`、`env/init_powershell_profile.ps1` | `reviews/M01-L01_review.md` |
 | **M01-L02** | 环境隔离与工程纪律：Conda 与 VS Code 调试入门 | ✅ 已完成 | `docs/M01_foundation/M01-L02_conda_and_vscode_debug.md` | `demos/M01/L02/`、`env/environment.base.yml` | `reviews/M01-L02_review.md` |
-| **M01-L03** | 代码时光机：Git 核心原理与分支协作工作流 | ⬜ 未开始 | — | — | — |
+| **M01-L03** | 代码时光机：Git 核心原理与分支协作工作流 | ✅ 已完成 | `docs/M01_foundation/M01-L03_git_core_and_workflow.md` | `demos/M01/L03/`、`.gitignore` | `reviews/M01-L03_review.md` |
 | **M01-L04** | 一键拥有基础设施：Docker 核心概念与 Compose 入门 | ⬜ 未开始 | — | — | — |
 
 ## 阶段二（M02）：Python 核心语法与工程化编程思维（0 / 7）
