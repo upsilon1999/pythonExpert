@@ -1,0 +1,83 @@
+# ==============================================================================
+# Python 后端体系化自学项目全局 .gitignore
+# 适用技术栈：Windows 11 / Python 3.12 / Conda / FastAPI / pytest / Ruff / Docker
+# ==============================================================================
+
+# --- 1. Python 编译缓存与运行产物 ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+.installed.cfg
+build/
+dist/
+wheels/
+sdist/
+pip-wheel-metadata/
+
+# --- 2. 虚拟环境与 Conda 本地环境 ---
+.venv/
+venv/
+venv.bak/
+.conda/
+# 注意：Windows 文件系统不区分大小写，切勿写 env/ 或 ENV/，否则会误忽略本仓库根目录的 env/ 配置模板目录！
+
+# --- 3. 环境变量与敏感密钥（安全铁律：真实密钥绝不入库）---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+
+# --- 4. 测试、代码检查与性能剖析缓存 ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+*.prof
+*.svg.tmp
+flamegraph*.svg
+
+# --- 5. 本地日志、临时数据与数据库文件 ---
+*.log
+logs/
+tmp/
+temp/
+*.sqlite
+*.sqlite3
+*.db
+dump.rdb
+pgdata/
+redis_data/
+rabbitmq_data/
+
+# --- 6. Docker 本地覆盖配置 ---
+docker-compose.override.yml
+
+# --- 7. IDE 与编辑器本地配置 ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+.idea/
+*.swp
+*.swo
+*~
+
+# --- 8. Windows / macOS 系统自动生成的垃圾文件 ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+.DS_Store
+._*
