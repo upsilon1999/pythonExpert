@@ -1,0 +1,71 @@
+# ==============================================================================
+# M01-L04 最小化对比实验：容器无状态“删库” vs 数据卷（Volume）持久化
+# 路径：demos/M01/L04/docker-compose.yml
+#
+# 使用方式（Windows 11 PowerShell，先 cd 到 demos\M01\L04 或用 -f 指定路径）：
+#   启动服务：docker compose -f .\demos\M01\L04\docker-compose.yml up -d
+#   查看状态：docker compose -f .\demos\M01\L04\docker-compose.yml ps
+#   查看日志：docker compose -f .\demos\M01\L04\docker-compose.yml logs
+#   销毁容器（保留数据卷）：docker compose -f .\demos\M01\L04\docker-compose.yml down
+#   彻底清理（连同数据卷一起删除）：docker compose -f .\demos\M01\L04\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m01-l04
+
+services:
+  # ----------------------------------------------------------------------------
+  # 对照组 A：无数据卷容器（临时工）
+  # 说明：即使开启了 Redis AOF 落盘（--appendonly yes），因为 /data 未挂载数据卷，
+  #       文件只写在容器内部的可写层，一旦容器被 down 销毁，数据立刻彻底消失。
+  # ----------------------------------------------------------------------------
+  redis_ephemeral:
+    image: redis:7-alpine
+    container_name: m01_l04_redis_ephemeral
+    ports:
+      # 宿主机端口:容器内部端口（避免与本机可能已有的 6379 冲突）
+      - "${EPHEMERAL_PORT:-16379}:6379"
+    environment:
+      # 注入自定义环境变量，供 docker compose exec 查看验证
+      DEMO_ROLE: "ephemeral-no-volume"
+      REDIS_PASSWORD: "${REDIS_PASSWORD:-pyexpert_demo_123}"
+    command:
+      - "sh"
+      - "-c"
+      - 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"'
+    healthcheck:
+      test: ["CMD-SHELL", 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ----------------------------------------------------------------------------
+  # 实验组 B：挂载命名数据卷（Named Volume）的容器（正式工）
+  # 说明：将容器内的 /data 目录绑定到名为 m01_l04_redis_data 的 Docker 命名卷。
+  #       即使执行 docker compose down 销毁容器并重建，数据依然完好无损。
+  # ----------------------------------------------------------------------------
+  redis_persistent:
+    image: redis:7-alpine
+    container_name: m01_l04_redis_persistent
+    ports:
+      # 同一份镜像启动第二个容器：容器内部依然监听 6379，宿主机映射到 16380 互不冲突
+      - "${PERSISTENT_PORT:-16380}:6379"
+    environment:
+      DEMO_ROLE: "persistent-with-volume"
+      REDIS_PASSWORD: "${REDIS_PASSWORD:-pyexpert_demo_123}"
+    command:
+      - "sh"
+      - "-c"
+      - 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"'
+    volumes:
+      # 命名卷名称:容器内挂载路径
+      - m01_l04_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+# 顶层声明命名数据卷（由 Docker 引擎统一托管生命周期）
+volumes:
+  m01_l04_redis_data:
+    name: pyexpert_m01_l04_redis_data

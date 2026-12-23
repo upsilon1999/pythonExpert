@@ -1,0 +1,52 @@
+# ==============================================================================
+# M01 ~ M04 通用基础中间件编排模板（PostgreSQL 16 + Redis 7）
+# 路径：env/docker-compose.base.yml
+# 说明：供后续阶段快速一键拉起本地数据库与缓存服务；所有敏感配置均支持通过
+#       同目录 .env 文件（由 env/.env.example 复制）覆盖。
+#
+# 使用方式（Windows 11 PowerShell）：
+#   一键启动：docker compose -f .\env\docker-compose.base.yml up -d
+#   查看状态：docker compose -f .\env\docker-compose.base.yml ps
+#   停止销毁：docker compose -f .\env\docker-compose.base.yml down
+# ==============================================================================
+
+name: pyexpert-base
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pyexpert_base_postgres
+    ports:
+      - "${PG_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: "${PG_USER:-pyexpert}"
+      POSTGRES_PASSWORD: "${PG_PASSWORD:-pyexpert_dev_pass}"
+      POSTGRES_DB: "${PG_DB:-pyexpert_db}"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - pyexpert_base_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-pyexpert} -d ${PG_DB:-pyexpert_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: pyexpert_base_redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - pyexpert_base_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pyexpert_base_pgdata:
+    name: pyexpert_base_pgdata
+  pyexpert_base_redis_data:
+    name: pyexpert_base_redis_data
