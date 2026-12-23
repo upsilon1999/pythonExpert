@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "M01-L02: 调试当前打开的 Python 文件",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "M01-L02: 调试 dep_conflict_demo (modern 模式)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/demos/M01/L02/dep_conflict_demo.py",
+            "args": [
+                "--mode",
+                "modern"
+            ],
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ]
+}

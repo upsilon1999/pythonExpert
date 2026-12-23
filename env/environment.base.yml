@@ -1,0 +1,23 @@
+# ==============================================================================
+# M01 ~ M04 通用基础 Conda 环境配置文件
+# 路径：env/environment.base.yml
+# 使用方式（Windows 11 PowerShell）：
+#   创建环境：conda env create -f .\env\environment.base.yml
+#   激活环境：conda activate pyexpert
+#   更新环境：conda env update -f .\env\environment.base.yml --prune
+# ==============================================================================
+name: pyexpert
+channels:
+  - conda-forge
+dependencies:
+  # 锁定主线 Python 版本（M01 ~ M06 统一使用 Python 3.12）
+  - python=3.12
+  - pip>=24.0
+  # 以下为 M01 ~ M04 阶段通用的工程化工具与常用基础库（通过 pip 安装，解析更快）
+  - pip:
+      - packaging>=24.0,<25.0
+      - pytest>=8.3,<9.0
+      - ruff>=0.8,<1.0
+      - mypy>=1.13,<2.0
+      - httpx>=0.28,<1.0
+      - rich>=13.9,<14.0
