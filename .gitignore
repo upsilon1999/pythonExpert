@@ -49,6 +49,7 @@ flamegraph*.svg
 
 # --- 5. 本地日志、临时数据与数据库文件 ---
 *.log
+!projects/p1_log_inspector/sample_logs/*.log
 logs/
 tmp/
 temp/

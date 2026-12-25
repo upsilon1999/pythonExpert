@@ -1,0 +1,20 @@
+# ==============================================================================
+# 项目 1（P1-log-inspector）专属 Conda 环境配置
+# 路径：projects/p1_log_inspector/environment.yml
+# 使用方式（Windows 11 PowerShell）：
+#   cd E:\workspace\pythonExpert\projects\p1_log_inspector
+#   conda env create -f .\environment.yml
+#   conda activate p1-log-inspector
+#   pip install -e .
+# ==============================================================================
+name: p1-log-inspector
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip>=24.0
+  - pip:
+      - pytest>=8.3,<9.0
+      - pytest-cov>=6.0,<7.0
+      - ruff>=0.8,<1.0
+      - mypy>=1.13,<2.0
