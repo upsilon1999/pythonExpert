@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**16 / 38 已完成（42.1%）**  
-> **最近更新**：2026-12-26（完成 `M03-L05` 交付：多线程/多进程并发实战与竞态条件，并交付项目 1 `p1_log_inspector` 最终版 v1.0.0）
+> **当前进度**：**17 / 38 已完成（44.7%）**  
+> **最近更新**：2026-12-26（完成 `M03-L06` 交付，并通过 **M03 Python 进阶特性与运行时底层原理（6 / 6）** 阶段圆满收官验收！）
 
 ---
 
@@ -28,7 +28,7 @@
 | **M02-L06** | 异常治理、文件 I/O 与模块化包管理 | ✅ 已完成 | `docs/M02_python_core/M02-L06_exceptions_io_and_modules.md` | `demos/M02/L06/` | `reviews/M02-L06_review.md` |
 | **M02-L07** | 工程化起手式：类型注解、Ruff 规范与 pytest 测试（+ P1 基础版） | ✅ 已完成 | `docs/M02_python_core/M02-L07_typing_ruff_pytest_and_p1.md` | `demos/M02/L07/`、`projects/p1_log_inspector/` | `reviews/M02-L07_review.md` |
 
-## 阶段三（M03）：Python 进阶特性与运行时底层原理（5 / 6）
+## 阶段三（M03）：Python 进阶特性与运行时底层原理（6 / 6）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -37,7 +37,7 @@
 | **M03-L03** | 上下文管理器与资源生命周期安全 | ✅ 已完成 | `docs/M03_python_internals/M03-L03_context_managers_and_resources.md` | `demos/M03/L03/` | `reviews/M03-L03_review.md` |
 | **M03-L04** | 深入 CPython：内存管理、垃圾回收与 GIL 真相 | ✅ 已完成 | `docs/M03_python_internals/M03-L04_cpython_memory_gc_and_gil.md` | `demos/M03/L04/` | `reviews/M03-L04_review.md` |
 | **M03-L05** | 并发模型实战：多线程 vs 多进程与竞态条件（+ P1 最终版） | ✅ 已完成 | `docs/M03_python_internals/M03-L05_threads_processes_and_p1_final.md` | `demos/M03/L05/`、`projects/p1_log_inspector/`（最终版 v1.0.0） | `reviews/M03-L05_review.md` |
-| **M03-L06** | 现代 Python 并发核心：`asyncio` 事件循环与协程 | ⬜ 未开始 | — | — | — |
+| **M03-L06** | 现代 Python 并发核心：`asyncio` 事件循环与协程 | ✅ 已完成 | `docs/M03_python_internals/M03-L06_asyncio_event_loop_and_coroutines.md` | `demos/M03/L06/` | `reviews/M03-L06_review.md` |
 
 ## 阶段四（M04）：后端基石——网络协议、数据库、缓存与消息队列（0 / 7）
 
