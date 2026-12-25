@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**9 / 38 已完成（23.7%）**  
-> **最近更新**：2026-12-25（完成 `M02-L05` 交付与三步走审查定稿）
+> **当前进度**：**10 / 38 已完成（26.3%）**  
+> **最近更新**：2026-12-25（完成 `M02-L06` 交付与三步走审查定稿）
 
 ---
 
@@ -16,7 +16,7 @@
 | **M01-L03** | 代码时光机：Git 核心原理与分支协作工作流 | ✅ 已完成 | `docs/M01_foundation/M01-L03_git_core_and_workflow.md` | `demos/M01/L03/`、`.gitignore` | `reviews/M01-L03_review.md` |
 | **M01-L04** | 一键拥有基础设施：Docker 核心概念与 Compose 入门 | ✅ 已完成 | `docs/M01_foundation/M01-L04_docker_and_compose.md` | `demos/M01/L04/`、`env/docker-compose.base.yml` | `reviews/M01-L04_review.md` |
 
-## 阶段二（M02）：Python 核心语法与工程化编程思维（5 / 7）
+## 阶段二（M02）：Python 核心语法与工程化编程思维（6 / 7）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -25,7 +25,7 @@
 | **M02-L03** | 四大容器数据结构与时间复杂度直觉 | ✅ 已完成 | `docs/M02_python_core/M02-L03_containers_and_complexity.md` | `demos/M02/L03/` | `reviews/M02-L03_review.md` |
 | **M02-L04** | 函数与作用域：模块化思维的起点 | ✅ 已完成 | `docs/M02_python_core/M02-L04_functions_and_scope.md` | `demos/M02/L04/` | `reviews/M02-L04_review.md` |
 | **M02-L05** | 面向对象编程（OOP）与现代数据建模 | ✅ 已完成 | `docs/M02_python_core/M02-L05_oop_and_data_modeling.md` | `demos/M02/L05/` | `reviews/M02-L05_review.md` |
-| **M02-L06** | 异常治理、文件 I/O 与模块化包管理 | ⬜ 未开始 | — | — | — |
+| **M02-L06** | 异常治理、文件 I/O 与模块化包管理 | ✅ 已完成 | `docs/M02_python_core/M02-L06_exceptions_io_and_modules.md` | `demos/M02/L06/` | `reviews/M02-L06_review.md` |
 | **M02-L07** | 工程化起手式：类型注解、Ruff 规范与 pytest 测试（+ P1 基础版） | ⬜ 未开始 | — | — | — |
 
 ## 阶段三（M03）：Python 进阶特性与运行时底层原理（0 / 6）
