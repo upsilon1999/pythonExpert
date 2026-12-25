@@ -1,4 +1,4 @@
-"""命令行接口（CLI）入口（M03-L01 流式升级版）：直接驱动恒定内存流式分析管道。"""
+"""命令行接口（CLI）入口（M03-L05 最终版 v1.0.0）：支持恒定内存流式与多进程分片加速。"""
 
 from __future__ import annotations
 
@@ -8,13 +8,14 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from log_inspector.analyzer import DEFAULT_PERCENTILE_SAMPLE_SIZE, analyze_log_file
+from log_inspector.parallel import analyze_log_file_parallel
 from log_inspector.reporter import render_json, render_markdown
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="log-inspector",
-        description="P1-log-inspector：恒定内存流式访问日志统计与异常诊断命令行工具",
+        description="P1-log-inspector v1.0：恒定内存流式 + 多进程分片加速日志诊断引擎",
     )
     parser.add_argument(
         "log_file",
@@ -45,6 +46,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=DEFAULT_PERCENTILE_SAMPLE_SIZE,
         help=f"P95/P99 蓄水池最大样本数（默认：{DEFAULT_PERCENTILE_SAMPLE_SIZE}，保障大文件恒定内存）",
     )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="并行工作进程数（默认：1 单核流式；处理百 MB / GB 级大日志建议设为 4）",
+    )
     return parser
 
 
@@ -53,11 +60,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        report = analyze_log_file(
-            args.log_file,
-            top_n=args.top,
-            percentile_sample_size=args.sample_size,
-        )
+        if args.workers < 1:
+            raise ValueError("workers 必须为正整数")
+        if args.workers == 1:
+            report = analyze_log_file(
+                args.log_file,
+                top_n=args.top,
+                percentile_sample_size=args.sample_size,
+            )
+        else:
+            report = analyze_log_file_parallel(
+                args.log_file,
+                workers=args.workers,
+                top_n=args.top,
+                percentile_sample_size=args.sample_size,
+            )
     except (FileNotFoundError, ValueError) as err:
         print(f"[ERROR] {err}", file=sys.stderr)
         return 1

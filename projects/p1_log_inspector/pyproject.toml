@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p1-log-inspector"
-version = "0.2.0"
-description = "P1 流式升级版（M03-L01）：基于生成器管道与蓄水池抽样的恒定内存日志分析引擎"
+version = "1.0.0"
+description = "P1 最终版（M03-L05）：恒定内存流式 + 多进程字节分片加速日志诊断引擎"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
