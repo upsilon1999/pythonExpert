@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**13 / 38 已完成（34.2%）**  
-> **最近更新**：2026-12-26（完成 `M03-L02` 交付：闭包底层与晚绑定、装饰器执行时机、AOP 与工业级指数退避 `@retry`）
+> **当前进度**：**14 / 38 已完成（36.8%）**  
+> **最近更新**：2026-12-26（完成 `M03-L03` 交付：上下文管理器 `with` 协议、`@contextmanager` 与数据库连接池防泄漏实战）
 
 ---
 
@@ -28,13 +28,13 @@
 | **M02-L06** | 异常治理、文件 I/O 与模块化包管理 | ✅ 已完成 | `docs/M02_python_core/M02-L06_exceptions_io_and_modules.md` | `demos/M02/L06/` | `reviews/M02-L06_review.md` |
 | **M02-L07** | 工程化起手式：类型注解、Ruff 规范与 pytest 测试（+ P1 基础版） | ✅ 已完成 | `docs/M02_python_core/M02-L07_typing_ruff_pytest_and_p1.md` | `demos/M02/L07/`、`projects/p1_log_inspector/` | `reviews/M02-L07_review.md` |
 
-## 阶段三（M03）：Python 进阶特性与运行时底层原理（2 / 6）
+## 阶段三（M03）：Python 进阶特性与运行时底层原理（3 / 6）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **M03-L01** | 迭代器、生成器与惰性流式计算 | ✅ 已完成 | `docs/M03_python_internals/M03-L01_iterators_generators_and_streaming.md` | `demos/M03/L01/`、`projects/p1_log_inspector/`（流式升级版 v0.2.0） | `reviews/M03-L01_review.md` |
 | **M03-L02** | 闭包与装饰器：面向切面编程（AOP）思维 | ✅ 已完成 | `docs/M03_python_internals/M03-L02_closures_and_decorators.md` | `demos/M03/L02/` | `reviews/M03-L02_review.md` |
-| **M03-L03** | 上下文管理器与资源生命周期安全 | ⬜ 未开始 | — | — | — |
+| **M03-L03** | 上下文管理器与资源生命周期安全 | ✅ 已完成 | `docs/M03_python_internals/M03-L03_context_managers_and_resources.md` | `demos/M03/L03/` | `reviews/M03-L03_review.md` |
 | **M03-L04** | 深入 CPython：内存管理、垃圾回收与 GIL 真相 | ⬜ 未开始 | — | — | — |
 | **M03-L05** | 并发模型实战：多线程 vs 多进程与竞态条件（+ P1 最终版） | ⬜ 未开始 | — | — | — |
 | **M03-L06** | 现代 Python 并发核心：`asyncio` 事件循环与协程 | ⬜ 未开始 | — | — | — |
