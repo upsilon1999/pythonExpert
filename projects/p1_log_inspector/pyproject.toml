@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p1-log-inspector"
-version = "0.1.0"
-description = "P1 基础版：带完整类型注解、Ruff 零警告与 pytest 单元测试的命令行日志分析工具"
+version = "0.2.0"
+description = "P1 流式升级版（M03-L01）：基于生成器管道与蓄水池抽样的恒定内存日志分析引擎"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []

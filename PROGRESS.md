@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**11 / 38 已完成（28.9%）**  
-> **最近更新**：2026-12-25（完成 `M02-L07` 交付、启动项目 1 基础版并通过 M02 阶段收官验收）
+> **当前进度**：**12 / 38 已完成（31.6%）**  
+> **最近更新**：2026-12-26（完成 `M03-L01` 交付，并将项目 1 `p1_log_inspector` 升级为 v0.2.0 恒定内存流式架构）
 
 ---
 
@@ -28,11 +28,11 @@
 | **M02-L06** | 异常治理、文件 I/O 与模块化包管理 | ✅ 已完成 | `docs/M02_python_core/M02-L06_exceptions_io_and_modules.md` | `demos/M02/L06/` | `reviews/M02-L06_review.md` |
 | **M02-L07** | 工程化起手式：类型注解、Ruff 规范与 pytest 测试（+ P1 基础版） | ✅ 已完成 | `docs/M02_python_core/M02-L07_typing_ruff_pytest_and_p1.md` | `demos/M02/L07/`、`projects/p1_log_inspector/` | `reviews/M02-L07_review.md` |
 
-## 阶段三（M03）：Python 进阶特性与运行时底层原理（0 / 6）
+## 阶段三（M03）：Python 进阶特性与运行时底层原理（1 / 6）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| **M03-L01** | 迭代器、生成器与惰性流式计算 | ⬜ 未开始 | — | — | — |
+| **M03-L01** | 迭代器、生成器与惰性流式计算 | ✅ 已完成 | `docs/M03_python_internals/M03-L01_iterators_generators_and_streaming.md` | `demos/M03/L01/`、`projects/p1_log_inspector/`（流式升级版 v0.2.0） | `reviews/M03-L01_review.md` |
 | **M03-L02** | 闭包与装饰器：面向切面编程（AOP）思维 | ⬜ 未开始 | — | — | — |
 | **M03-L03** | 上下文管理器与资源生命周期安全 | ⬜ 未开始 | — | — | — |
 | **M03-L04** | 深入 CPython：内存管理、垃圾回收与 GIL 真相 | ⬜ 未开始 | — | — | — |
