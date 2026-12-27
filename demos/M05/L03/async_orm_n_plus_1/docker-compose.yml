@@ -1,0 +1,31 @@
+# ==============================================================================
+# M05-L03 L3 实验室基础设施：独立 PostgreSQL 16（异步 ORM N+1 与 MissingGreenlet 实验室）
+# 路径：demos/M05/L03/async_orm_n_plus_1/docker-compose.yml
+#
+# 端口规划（避免与本机及 P2 项目的 15442 冲突）：
+#   - PostgreSQL 16：宿主机 15453 -> 容器 5432
+#
+# 使用方式（Windows 11 PowerShell，在仓库根目录 e:\workspace\pythonExpert 下执行）：
+#   1. 启动数据库：docker compose -f .\demos\M05\L03\async_orm_n_plus_1\docker-compose.yml up -d --wait
+#   2. 运行实测  ：python .\demos\M05\L03\async_orm_n_plus_1\n_plus_1_and_greenlet_lab.py
+#   3. 停止清理  ：docker compose -f .\demos\M05\L03\async_orm_n_plus_1\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m05-l03-orm-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: m05_l03_orm_postgres
+    ports:
+      - "${ORM_LAB_PG_PORT:-15453}:5432"
+    environment:
+      POSTGRES_USER: "${ORM_LAB_PG_USER:-orm_lab}"
+      POSTGRES_PASSWORD: "${ORM_LAB_PG_PASS:-orm_lab_pass}"
+      POSTGRES_DB: "${ORM_LAB_PG_DB:-orm_lab_db}"
+      TZ: "Asia/Shanghai"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ORM_LAB_PG_USER:-orm_lab} -d ${ORM_LAB_PG_DB:-orm_lab_db}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15

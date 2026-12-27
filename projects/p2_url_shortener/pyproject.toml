@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p2-url-shortener"
-version = "0.1.0"
-description = "P2 高性能短链生成与点击分析服务（v0.1.0：M04-L06 存储与缓存原型）"
+version = "1.0.0"
+description = "P2 高性能短链生成与点击分析服务（v1.0.0：M05-L03 FastAPI + SQLAlchemy 2.0 Async + Alembic + Redis 7 最终版）"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = []
 
 [project.scripts]
@@ -19,7 +19,7 @@ where = ["src"]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "alembic"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
@@ -34,4 +34,5 @@ files = ["src", "tests"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+asyncio_mode = "auto"
 addopts = "-v"

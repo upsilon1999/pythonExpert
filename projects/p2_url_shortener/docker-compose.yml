@@ -1,11 +1,15 @@
 # ==============================================================================
-# 项目 2（P2-mini-url-shortener）独立基础设施编排
+# 项目 2（P2-mini-url-shortener）独立基础设施编排（v1.0.0：表结构统一由 Alembic 迁移管理）
 # 路径：projects/p2_url_shortener/docker-compose.yml
 #
 # 端口规划（避免与本机及其他课程单元冲突）：
 #   - PostgreSQL 16：宿主机 15442 -> 容器 5432
 #   - Redis 7      ：宿主机 16392 -> 容器 6379
 #   - Adminer 4    ：宿主机 18082 -> 容器 8080（浏览器打开 http://127.0.0.1:18082）
+#
+# v1.0.0 演进说明：
+#   已移除 v0.1.0 的 init_schema.sql 自动建表挂载，改为统一通过 `alembic upgrade head`
+#   进行版本化建表与演进（原 sql/init_schema.sql 仍保留用于对照学习与 v0.1.0 CLI 原型）。
 # ==============================================================================
 
 name: pyexpert-p2-url-shortener
@@ -23,7 +27,6 @@ services:
       TZ: "Asia/Shanghai"
     volumes:
       - p2_pgdata:/var/lib/postgresql/data
-      - ./sql/init_schema.sql:/docker-entrypoint-initdb.d/01_init_schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-shortener} -d ${PG_DB:-shortener_db}"]
       interval: 3s
