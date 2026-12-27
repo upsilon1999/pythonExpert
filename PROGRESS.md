@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**25 / 38 已完成（65.8%）**  
-> **最近更新**：2026-12-27（完成 `M05-L01` 交付，正式开启 **M05 现代 Python Web 工程化实战** 阶段！）
+> **当前进度**：**26 / 38 已完成（68.4%）**  
+> **最近更新**：2026-12-27（完成 `M05-L02` 交付，扎实掌握企业级分层架构、FastAPI `Depends`/`yield` 依赖注入与 `pydantic-settings` 多环境配置！）
 
 ---
 
@@ -51,12 +51,12 @@
 | **M04-L06** | 缓存设计模式与初步防坑（+ 启动 P2 短链存储原型） | ✅ 已完成 | `docs/M04_backend_infra/M04-L06_cache_aside_and_p2_prototype.md` | `demos/M04/L06/`、`projects/p2_url_shortener/`（v0.1.0 原型） | `reviews/M04-L06_review.md` |
 | **M04-L07** | 系统解耦与异步削峰：消息队列与 RabbitMQ 原理 | ✅ 已完成 | `docs/M04_backend_infra/M04-L07_message_queue_and_rabbitmq.md` | `demos/M04/L07/` | `reviews/M04-L07_review.md` |
 
-## 阶段五（M05）：现代 Python Web 工程化实战（1 / 7）
+## 阶段五（M05）：现代 Python Web 工程化实战（2 / 7）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **M05-L01** | FastAPI 核心：ASGI、路由、Pydantic v2 校验与 OpenAPI | ✅ 已完成 | `docs/M05_web_engineering/M05-L01_fastapi_asgi_pydantic_openapi.md` | `demos/M05/L01/` | `reviews/M05-L01_review.md` |
-| **M05-L02** | 企业级工程结构：分层架构与依赖注入（DI） | ⬜ 未开始 | — | — | — |
+| **M05-L02** | 企业级工程结构：分层架构与依赖注入（DI） | ✅ 已完成 | `docs/M05_web_engineering/M05-L02_layered_architecture_and_di.md` | `demos/M05/L02/layered_di_demo/` | `reviews/M05-L02_review.md` |
 | **M05-L03** | 异步数据持久层：SQLAlchemy 2.0 Async 与 Alembic 迁移（+ P2 最终版） | ⬜ 未开始 | — | — | — |
 | **M05-L04** | 身份认证与权限控制：密码学基础、JWT 与 RBAC（+ 启动 P3 MS-1） | ⬜ 未开始 | — | — | — |
 | **M05-L05** | 可维护性基石：统一响应、全局异常治理与结构化日志 | ⬜ 未开始 | — | — | — |
