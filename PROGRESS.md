@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**17 / 38 已完成（44.7%）**  
-> **最近更新**：2026-12-26（完成 `M03-L06` 交付，并通过 **M03 Python 进阶特性与运行时底层原理（6 / 6）** 阶段圆满收官验收！）
+> **当前进度**：**18 / 38 已完成（47.4%）**  
+> **最近更新**：2026-12-27（完成 `M04-L01` 交付，正式开启 **M04 后端基石：网络协议、数据库、缓存与消息队列（1 / 7）**！）
 
 ---
 
@@ -39,11 +39,11 @@
 | **M03-L05** | 并发模型实战：多线程 vs 多进程与竞态条件（+ P1 最终版） | ✅ 已完成 | `docs/M03_python_internals/M03-L05_threads_processes_and_p1_final.md` | `demos/M03/L05/`、`projects/p1_log_inspector/`（最终版 v1.0.0） | `reviews/M03-L05_review.md` |
 | **M03-L06** | 现代 Python 并发核心：`asyncio` 事件循环与协程 | ✅ 已完成 | `docs/M03_python_internals/M03-L06_asyncio_event_loop_and_coroutines.md` | `demos/M03/L06/` | `reviews/M03-L06_review.md` |
 
-## 阶段四（M04）：后端基石——网络协议、数据库、缓存与消息队列（0 / 7）
+## 阶段四（M04）：后端基石——网络协议、数据库、缓存与消息队列（1 / 7）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| **M04-L01** | 从回车到响应：DNS、TCP 与 HTTP/HTTPS 协议全景 | ⬜ 未开始 | — | — | — |
+| **M04-L01** | 从回车到响应：DNS、TCP 与 HTTP/HTTPS 协议全景 | ✅ 已完成 | `docs/M04_backend_infra/M04-L01_dns_tcp_http_https.md` | `demos/M04/L01/` | `reviews/M04-L01_review.md` |
 | **M04-L02** | 关系型数据库建模与 PostgreSQL 核心 SQL | ⬜ 未开始 | — | — | — |
 | **M04-L03** | 数据库性能命脉：B+Tree 索引与执行计划调优 | ⬜ 未开始 | — | — | — |
 | **M04-L04** | 并发数据一致性：事务 ACID、隔离级别与锁机制 | ⬜ 未开始 | — | — | — |
