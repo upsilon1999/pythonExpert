@@ -1,0 +1,49 @@
+# ==============================================================================
+# M04-L05 配套基础设施：Redis 7（数据结构、TTL/LRU 淘汰与 Pipeline 实测实验室）
+# 路径：demos/M04/L05/docker-compose.yml
+#
+# 端口规划（避免与本机 6379 及 M01-L04 的 16379/16380 冲突）：
+#   - Redis 7：宿主机 16385 -> 容器 6379
+#
+# 使用方式（Windows 11 PowerShell，在仓库根目录 e:\workspace\pythonExpert 下执行）：
+#   1. 一键启动：docker compose -f .\demos\M04\L05\docker-compose.yml up -d
+#   2. 跑 5 大结构实验：python .\demos\M04\L05\redis_structures_lab.py
+#   3. 跑 Pipeline 提速实测：python .\demos\M04\L05\pipeline_bench.py
+#   4. 交互式进入 redis-cli：docker compose -f .\demos\M04\L05\docker-compose.yml exec redis redis-cli
+#   5. 停止清理：docker compose -f .\demos\M04\L05\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m04-l05
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: m04_l05_redis
+    ports:
+      - "${REDIS_PORT:-16385}:6379"
+    # 显式开启生产推荐配置：AOF 每秒刷盘 + RDB 定期快照 + 64MB 内存上限 + allkeys-lru 淘汰策略
+    command:
+      - "redis-server"
+      - "--appendonly"
+      - "yes"
+      - "--appendfsync"
+      - "everysec"
+      - "--save"
+      - "900 1"
+      - "--save"
+      - "300 10"
+      - "--maxmemory"
+      - "64mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+    volumes:
+      - m04_l05_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  m04_l05_redis_data:
+    name: pyexpert_m04_l05_redis_data
