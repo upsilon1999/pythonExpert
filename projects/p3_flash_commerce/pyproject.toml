@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p3-flash-commerce"
-version = "0.2.0"
-description = "P3 旗舰贯穿项目：高并发秒杀与订单履约后端系统（MS-1 演进：认证 RBAC + 全局异常治理 + 结构化日志）"
+version = "0.3.0"
+description = "P3 旗舰贯穿项目：高并发秒杀与订单履约后端系统（MS-1 演进：认证 RBAC + 全局治理 + PG Savepoint 集成测试体系）"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
@@ -32,4 +32,17 @@ files = ["src", "tests"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 addopts = "-v"
+markers = [
+    "integration: 需要真实 PostgreSQL 16 容器运行的异步集成测试（支持 Savepoint 自动回滚零脏数据）",
+]
+
+[tool.coverage.run]
+source = ["src/flash_commerce"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

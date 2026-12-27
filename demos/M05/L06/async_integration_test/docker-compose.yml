@@ -1,0 +1,31 @@
+# ==============================================================================
+# M05-L06 L3 实验室基础设施：独立 PostgreSQL 16 测试库（零脏数据 Savepoint 回滚实验）
+# 路径：demos/M05/L06/async_integration_test/docker-compose.yml
+#
+# 端口规划（避免与 P2 的 15442、P3 的 15443 及 L03 的 15453 冲突）：
+#   - PostgreSQL 16：宿主机 15456 -> 容器 5432
+#
+# 使用方式（Windows 11 PowerShell）：
+#   1. 启动测试库：docker compose -f .\demos\M05\L06\async_integration_test\docker-compose.yml up -d --wait
+#   2. 运行 5 条零脏数据集成测试：pytest .\demos\M05\L06\async_integration_test -v
+#   3. 停止清理  ：docker compose -f .\demos\M05\L06\async_integration_test\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m05-l06-test-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: m05_l06_test_postgres
+    ports:
+      - "${TEST_LAB_PG_PORT:-15456}:5432"
+    environment:
+      POSTGRES_USER: "${TEST_LAB_PG_USER:-test_user}"
+      POSTGRES_PASSWORD: "${TEST_LAB_PG_PASS:-test_pass}"
+      POSTGRES_DB: "${TEST_LAB_PG_DB:-test_orders_db}"
+      TZ: "Asia/Shanghai"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TEST_LAB_PG_USER:-test_user} -d ${TEST_LAB_PG_DB:-test_orders_db}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
