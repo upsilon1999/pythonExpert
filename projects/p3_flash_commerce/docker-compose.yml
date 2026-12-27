@@ -1,0 +1,56 @@
+# ==============================================================================
+# 旗舰项目 3（P3-flash-commerce）基础设施编排（MS-1 默认 Profile：PG 16 + Redis 7）
+# 路径：projects/p3_flash_commerce/docker-compose.yml
+#
+# 端口规划（避免与本机及 P2 短链的 15442 / 16392 冲突）：
+#   - PostgreSQL 16：宿主机 15443 -> 容器 5432
+#   - Redis 7      ：宿主机 16393 -> 容器 6379
+# ==============================================================================
+
+name: pyexpert-p3-flash-commerce
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: p3_commerce_postgres
+    ports:
+      - "${PG_PORT:-15443}:5432"
+    environment:
+      POSTGRES_USER: "${PG_USER:-commerce}"
+      POSTGRES_PASSWORD: "${PG_PASSWORD:-commerce_dev_pass}"
+      POSTGRES_DB: "${PG_DB:-commerce_db}"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - p3_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-commerce} -d ${PG_DB:-commerce_db}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    container_name: p3_commerce_redis
+    ports:
+      - "${REDIS_PORT:-16393}:6379"
+    command:
+      - "redis-server"
+      - "--appendonly"
+      - "yes"
+      - "--maxmemory"
+      - "128mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+    volumes:
+      - p3_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  p3_pgdata:
+    name: pyexpert_p3_pgdata
+  p3_redis_data:
+    name: pyexpert_p3_redis_data
