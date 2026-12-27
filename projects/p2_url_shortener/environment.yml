@@ -1,0 +1,28 @@
+# ==============================================================================
+# 项目 2（P2-mini-url-shortener）专属 Conda 环境配置
+# 路径：projects/p2_url_shortener/environment.yml
+# 说明：覆盖 M04-L06 存储原型与 M05-L03 FastAPI + SQLAlchemy 2.0 Async 最终版全部依赖
+#
+# 创建环境：conda env create -f .\projects\p2_url_shortener\environment.yml
+# 激活环境：conda activate p2-url-shortener
+# ==============================================================================
+name: p2-url-shortener
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip>=24.0
+  - pip:
+      - fastapi>=0.115,<1.0
+      - uvicorn[standard]>=0.32,<1.0
+      - sqlalchemy>=2.0,<3.0
+      - asyncpg>=0.30,<1.0
+      - alembic>=1.14,<2.0
+      - pydantic-settings>=2.6,<3.0
+      - psycopg[binary]>=3.2,<4.0
+      - redis>=5.0,<6.0
+      - httpx>=0.28,<1.0
+      - pytest>=8.3,<9.0
+      - pytest-asyncio>=0.24,<1.0
+      - ruff>=0.8,<1.0
+      - mypy>=1.13,<2.0

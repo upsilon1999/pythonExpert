@@ -1,0 +1,69 @@
+# ==============================================================================
+# 项目 2（P2-mini-url-shortener）独立基础设施编排
+# 路径：projects/p2_url_shortener/docker-compose.yml
+#
+# 端口规划（避免与本机及其他课程单元冲突）：
+#   - PostgreSQL 16：宿主机 15442 -> 容器 5432
+#   - Redis 7      ：宿主机 16392 -> 容器 6379
+#   - Adminer 4    ：宿主机 18082 -> 容器 8080（浏览器打开 http://127.0.0.1:18082）
+# ==============================================================================
+
+name: pyexpert-p2-url-shortener
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: p2_shortener_postgres
+    ports:
+      - "${PG_PORT:-15442}:5432"
+    environment:
+      POSTGRES_USER: "${PG_USER:-shortener}"
+      POSTGRES_PASSWORD: "${PG_PASSWORD:-shortener_dev_pass}"
+      POSTGRES_DB: "${PG_DB:-shortener_db}"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - p2_pgdata:/var/lib/postgresql/data
+      - ./sql/init_schema.sql:/docker-entrypoint-initdb.d/01_init_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-shortener} -d ${PG_DB:-shortener_db}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: p2_shortener_redis
+    ports:
+      - "${REDIS_PORT:-16392}:6379"
+    command:
+      - "redis-server"
+      - "--appendonly"
+      - "yes"
+      - "--maxmemory"
+      - "64mb"
+      - "--maxmemory-policy"
+      - "allkeys-lfu"
+    volumes:
+      - p2_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  adminer:
+    image: adminer:4
+    container_name: p2_shortener_adminer
+    ports:
+      - "${ADMINER_PORT:-18082}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  p2_pgdata:
+    name: pyexpert_p2_pgdata
+  p2_redis_data:
+    name: pyexpert_p2_redis_data

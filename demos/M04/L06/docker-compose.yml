@@ -1,0 +1,44 @@
+# ==============================================================================
+# M04-L06 配套基础设施：PostgreSQL 16 + Redis 7（Cache-Aside 缓存命中率实测环境）
+# 路径：demos/M04/L06/docker-compose.yml
+#
+# 端口规划（避免与本机及前面单元冲突）：
+#   - PostgreSQL 16：宿主机 15436 -> 容器 5432
+#   - Redis 7      ：宿主机 16386 -> 容器 6379
+#
+# 使用方式（Windows 11 PowerShell，在仓库根目录 e:\workspace\pythonExpert 下执行）：
+#   1. 一键启动：docker compose -f .\demos\M04\L06\docker-compose.yml up -d
+#   2. 运行实验：python .\demos\M04\L06\cache_aside_demo.py
+#   3. 停止清理：docker compose -f .\demos\M04\L06\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m04-l06
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: m04_l06_postgres
+    ports:
+      - "${PG_PORT:-15436}:5432"
+    environment:
+      POSTGRES_USER: "${PG_USER:-pyexpert}"
+      POSTGRES_PASSWORD: "${PG_PASSWORD:-pyexpert_dev_pass}"
+      POSTGRES_DB: "${PG_DB:-cache_lab}"
+      TZ: "Asia/Shanghai"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-pyexpert} -d ${PG_DB:-cache_lab}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: m04_l06_redis
+    ports:
+      - "${REDIS_PORT:-16386}:6379"
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
