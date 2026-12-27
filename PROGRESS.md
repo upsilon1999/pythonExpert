@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**23 / 38 已完成（60.5%）**  
-> **最近更新**：2026-12-27（完成 `M04-L06` 交付并正式启动 **项目 2 `P2-mini-url-shortener` v0.1.0 存储与缓存原型**，阶段四进度 **6 / 7**！）
+> **当前进度**：**24 / 38 已完成（63.2%）**  
+> **最近更新**：2026-12-27（完成 `M04-L07` 交付，并通过 **M04 后端基石：网络协议、数据库、缓存与消息队列（7 / 7）** 阶段圆满收官验收！）
 
 ---
 
@@ -39,7 +39,7 @@
 | **M03-L05** | 并发模型实战：多线程 vs 多进程与竞态条件（+ P1 最终版） | ✅ 已完成 | `docs/M03_python_internals/M03-L05_threads_processes_and_p1_final.md` | `demos/M03/L05/`、`projects/p1_log_inspector/`（最终版 v1.0.0） | `reviews/M03-L05_review.md` |
 | **M03-L06** | 现代 Python 并发核心：`asyncio` 事件循环与协程 | ✅ 已完成 | `docs/M03_python_internals/M03-L06_asyncio_event_loop_and_coroutines.md` | `demos/M03/L06/` | `reviews/M03-L06_review.md` |
 
-## 阶段四（M04）：后端基石——网络协议、数据库、缓存与消息队列（6 / 7）
+## 阶段四（M04）：后端基石——网络协议、数据库、缓存与消息队列（7 / 7）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -49,7 +49,7 @@
 | **M04-L04** | 并发数据一致性：事务 ACID、隔离级别与锁机制 | ✅ 已完成 | `docs/M04_backend_infra/M04-L04_transactions_mvcc_and_locks.md` | `demos/M04/L04/` | `reviews/M04-L04_review.md` |
 | **M04-L05** | 内存加速引擎：Redis 核心数据结构与典型应用场景 | ✅ 已完成 | `docs/M04_backend_infra/M04-L05_redis_structures_and_internals.md` | `demos/M04/L05/` | `reviews/M04-L05_review.md` |
 | **M04-L06** | 缓存设计模式与初步防坑（+ 启动 P2 短链存储原型） | ✅ 已完成 | `docs/M04_backend_infra/M04-L06_cache_aside_and_p2_prototype.md` | `demos/M04/L06/`、`projects/p2_url_shortener/`（v0.1.0 原型） | `reviews/M04-L06_review.md` |
-| **M04-L07** | 系统解耦与异步削峰：消息队列与 RabbitMQ 原理 | ⬜ 未开始 | — | — | — |
+| **M04-L07** | 系统解耦与异步削峰：消息队列与 RabbitMQ 原理 | ✅ 已完成 | `docs/M04_backend_infra/M04-L07_message_queue_and_rabbitmq.md` | `demos/M04/L07/` | `reviews/M04-L07_review.md` |
 
 ## 阶段五（M05）：现代 Python Web 工程化实战（0 / 7）
 

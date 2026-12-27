@@ -1,0 +1,40 @@
+# ==============================================================================
+# M04-L07 配套基础设施：RabbitMQ 3（含 Web 管理后台，可靠 ACK 与 DLX 延迟队列实验室）
+# 路径：demos/M04/L07/docker-compose.yml
+#
+# 端口规划（避免与本机可能已装的 5672 / 15672 冲突）：
+#   - AMQP 0-9-1 协议端口：宿主机 5673  -> 容器 5672
+#   - Web 管理后台 UI    ：宿主机 15673 -> 容器 15672（浏览器打开 http://127.0.0.1:15673）
+#     默认登录账号：pyexpert  /  密码：pyexpert_dev_pass
+#
+# 使用方式（Windows 11 PowerShell，在仓库根目录 e:\workspace\pythonExpert 下执行）：
+#   1. 一键启动：docker compose -f .\demos\M04\L07\docker-compose.yml up -d
+#   2. 可靠 ACK 实验：python .\demos\M04\L07\reliable_ack_demo.py
+#   3. 死信延迟关单实验：python .\demos\M04\L07\dlx_delay_demo.py --delay 10
+#   4. 停止清理：docker compose -f .\demos\M04\L07\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m04-l07
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: m04_l07_rabbitmq
+    ports:
+      - "${RABBITMQ_AMQP_PORT:-5673}:5672"
+      - "${RABBITMQ_UI_PORT:-15673}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER:-pyexpert}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASS:-pyexpert_dev_pass}"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - m04_l07_rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  m04_l07_rabbitmq_data:
+    name: pyexpert_m04_l07_rabbitmq_data
