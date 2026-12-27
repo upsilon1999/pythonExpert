@@ -1,0 +1,46 @@
+# ==============================================================================
+# M04-L04 配套基础设施：PostgreSQL 16（事务、MVCC 隔离级别与并发锁实验室）
+# 路径：demos/M04/L04/docker-compose.yml
+#
+# 端口规划（避免与本机 5432、M04-L02 的 15432、M04-L03 的 15433 冲突）：
+#   - PostgreSQL 16：宿主机 15434 -> 容器 5432
+#
+# 使用方式（Windows 11 PowerShell，在仓库根目录 e:\workspace\pythonExpert 下执行）：
+#   1. 一键启动：docker compose -f .\demos\M04\L04\docker-compose.yml up -d
+#   2. 复现超卖与锁：python .\demos\M04\L04\oversell_reproduce.py
+#   3. 复现死锁与规避：python .\demos\M04\L04\deadlock_lab.py
+#   4. 查看死锁日志：docker compose -f .\demos\M04\L04\docker-compose.yml logs postgres
+#   5. 停止清理：docker compose -f .\demos\M04\L04\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m04-l04
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: m04_l04_postgres
+    ports:
+      - "${PG_PORT:-15434}:5432"
+    environment:
+      POSTGRES_USER: "${PG_USER:-pyexpert}"
+      POSTGRES_PASSWORD: "${PG_PASSWORD:-pyexpert_dev_pass}"
+      POSTGRES_DB: "${PG_DB:-tx_lab}"
+      TZ: "Asia/Shanghai"
+    # 将死锁检测等待时间调为 500ms（默认 1s），并开启锁等待日志，便于观察真实死锁堆栈
+    command:
+      - "postgres"
+      - "-c"
+      - "deadlock_timeout=500ms"
+      - "-c"
+      - "log_lock_waits=on"
+    volumes:
+      - m04_l04_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-pyexpert} -d ${PG_DB:-tx_lab}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  m04_l04_pgdata:
+    name: pyexpert_m04_l04_pgdata

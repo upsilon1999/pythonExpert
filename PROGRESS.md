@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**20 / 38 已完成（52.6%）**  
-> **最近更新**：2026-12-27（完成 `M04-L03` 交付，实现 100 万行 PostgreSQL 16 索引调优实证，阶段四进度 **3 / 7**！）
+> **当前进度**：**21 / 38 已完成（55.3%）**  
+> **最近更新**：2026-12-27（完成 `M04-L04` 交付，在真实 PostgreSQL 16 上完成超卖至 `-1`、MVCC 隔离级别对比与真实死锁复现根治，阶段四进度 **4 / 7**！）
 
 ---
 
@@ -39,14 +39,14 @@
 | **M03-L05** | 并发模型实战：多线程 vs 多进程与竞态条件（+ P1 最终版） | ✅ 已完成 | `docs/M03_python_internals/M03-L05_threads_processes_and_p1_final.md` | `demos/M03/L05/`、`projects/p1_log_inspector/`（最终版 v1.0.0） | `reviews/M03-L05_review.md` |
 | **M03-L06** | 现代 Python 并发核心：`asyncio` 事件循环与协程 | ✅ 已完成 | `docs/M03_python_internals/M03-L06_asyncio_event_loop_and_coroutines.md` | `demos/M03/L06/` | `reviews/M03-L06_review.md` |
 
-## 阶段四（M04）：后端基石——网络协议、数据库、缓存与消息队列（3 / 7）
+## 阶段四（M04）：后端基石——网络协议、数据库、缓存与消息队列（4 / 7）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **M04-L01** | 从回车到响应：DNS、TCP 与 HTTP/HTTPS 协议全景 | ✅ 已完成 | `docs/M04_backend_infra/M04-L01_dns_tcp_http_https.md` | `demos/M04/L01/` | `reviews/M04-L01_review.md` |
 | **M04-L02** | 关系型数据库建模与 PostgreSQL 核心 SQL | ✅ 已完成 | `docs/M04_backend_infra/M04-L02_relational_modeling_and_postgres_sql.md` | `demos/M04/L02/` | `reviews/M04-L02_review.md` |
 | **M04-L03** | 数据库性能命脉：B+Tree 索引与执行计划调优 | ✅ 已完成 | `docs/M04_backend_infra/M04-L03_btree_index_and_explain_tuning.md` | `demos/M04/L03/` | `reviews/M04-L03_review.md` |
-| **M04-L04** | 并发数据一致性：事务 ACID、隔离级别与锁机制 | ⬜ 未开始 | — | — | — |
+| **M04-L04** | 并发数据一致性：事务 ACID、隔离级别与锁机制 | ✅ 已完成 | `docs/M04_backend_infra/M04-L04_transactions_mvcc_and_locks.md` | `demos/M04/L04/` | `reviews/M04-L04_review.md` |
 | **M04-L05** | 内存加速引擎：Redis 核心数据结构与典型应用场景 | ⬜ 未开始 | — | — | — |
 | **M04-L06** | 缓存设计模式与初步防坑（+ 启动 P2 短链存储原型） | ⬜ 未开始 | — | — | — |
 | **M04-L07** | 系统解耦与异步削峰：消息队列与 RabbitMQ 原理 | ⬜ 未开始 | — | — | — |
