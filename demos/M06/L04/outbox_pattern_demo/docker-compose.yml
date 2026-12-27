@@ -1,0 +1,61 @@
+# ==============================================================================
+# M06-L04 L3 实验室基础设施：Transactional Outbox 断点恢复 + RabbitMQ DLX 延迟关单
+# 路径：demos/M06/L04/outbox_pattern_demo/docker-compose.yml
+#
+# 端口规划（避免与 P2/P3、M04-L07 及 M06-L01~L03 所有实验端口冲突）：
+#   - PostgreSQL 16      ：宿主机 15464 -> 容器 5432
+#   - Redis 7            ：宿主机 16404 -> 容器 6379
+#   - RabbitMQ 3 (AMQP)  ：宿主机 5674  -> 容器 5672
+#   - RabbitMQ 3 (Web UI)：宿主机 15674 -> 容器 15672（http://127.0.0.1:15674，账号 outbox / outbox_pass）
+#
+# 使用方式（Windows 11 PowerShell）：
+#   1. 启动实验容器：docker compose -f .\demos\M06\L04\outbox_pattern_demo\docker-compose.yml up -d --wait
+#   2. 运行实证实验：python .\demos\M06\L04\outbox_pattern_demo\outbox_and_dlx_lab.py --delay 3
+#   3. 停止彻底清理：docker compose -f .\demos\M06\L04\outbox_pattern_demo\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m06-l04-outbox-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: m06_l04_postgres
+    ports:
+      - "${M06_L04_PG_PORT:-15464}:5432"
+    environment:
+      POSTGRES_USER: "${M06_L04_PG_USER:-outbox_user}"
+      POSTGRES_PASSWORD: "${M06_L04_PG_PASS:-outbox_pass}"
+      POSTGRES_DB: "${M06_L04_PG_DB:-outbox_shop_db}"
+      TZ: "Asia/Shanghai"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${M06_L04_PG_USER:-outbox_user} -d ${M06_L04_PG_DB:-outbox_shop_db}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    container_name: m06_l04_redis
+    ports:
+      - "${M06_L04_REDIS_PORT:-16404}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: m06_l04_rabbitmq
+    ports:
+      - "${M06_L04_AMQP_PORT:-5674}:5672"
+      - "${M06_L04_AMQP_UI_PORT:-15674}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: "${M06_L04_MQ_USER:-outbox}"
+      RABBITMQ_DEFAULT_PASS: "${M06_L04_MQ_PASS:-outbox_pass}"
+      TZ: "Asia/Shanghai"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15

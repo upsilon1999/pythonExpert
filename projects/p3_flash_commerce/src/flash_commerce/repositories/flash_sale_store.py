@@ -36,6 +36,15 @@ return -1
 """
 
 
+# 仅回补库存 Lua 脚本（超时自动关单专用：归还秒杀池库存但不移除已购记录，防黄牛反复“抢单-不付-再抢”！）
+FLASH_RESTORE_STOCK_ONLY_LUA = """
+if redis.call("EXISTS", KEYS[1]) == 1 then
+    return redis.call("INCRBY", KEYS[1], tonumber(ARGV[1]))
+end
+return -1
+"""
+
+
 class RedisFlashSaleStore:
     """生产级 Redis 7 秒杀原子预扣存储。"""
 
@@ -95,6 +104,15 @@ class RedisFlashSaleStore:
         raw = await self._redis.get(self._stock_key(product_id))
         return int(raw) if raw is not None else None
 
+    async def restore_stock_only(self, product_id: int, *, quantity: int) -> None:
+        """超时关单回补秒杀池库存（保留 buyers 集合防黄牛刷退重抢）。"""
+        await self._redis.eval(
+            FLASH_RESTORE_STOCK_ONLY_LUA,
+            1,
+            self._stock_key(product_id),
+            str(quantity),
+        )
+
 
 class InMemoryFlashSaleStore:
     """毫秒级单元测试与高并发零超卖验证专用纯内存秒杀库存池。"""
@@ -139,3 +157,7 @@ class InMemoryFlashSaleStore:
 
     async def get_remaining_stock(self, product_id: int) -> int | None:
         return self._stocks.get(product_id)
+
+    async def restore_stock_only(self, product_id: int, *, quantity: int) -> None:
+        if product_id in self._stocks:
+            self._stocks[product_id] += quantity

@@ -51,6 +51,11 @@ class Settings(BaseSettings):
     flash_sale_rate_capacity: int = Field(default=5, ge=1, le=10000)
     flash_sale_rate_refill_per_sec: float = Field(default=2.0, gt=0.0, le=10000.0)
 
+    # MS-3 RabbitMQ + Celery + Transactional Outbox + 15 分钟超时自动关单配置
+    rabbitmq_url: str = "amqp://commerce:commerce_dev_pass@127.0.0.1:5683//"
+    celery_result_backend: str = "redis://127.0.0.1:16393/1"
+    order_payment_timeout_sec: int = Field(default=900, ge=1, le=86400)
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

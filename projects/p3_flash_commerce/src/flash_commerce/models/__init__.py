@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from flash_commerce.models.order import Order, OrderItem, OrderStatus
+from flash_commerce.models.outbox import OutboxEvent, OutboxEventStatus
 from flash_commerce.models.product import Product
 from flash_commerce.models.user import Base, User, UserRole
 
@@ -11,6 +12,8 @@ __all__ = [
     "Order",
     "OrderItem",
     "OrderStatus",
+    "OutboxEvent",
+    "OutboxEventStatus",
     "Product",
     "User",
     "UserRole",

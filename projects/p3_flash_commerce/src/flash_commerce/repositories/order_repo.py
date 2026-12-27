@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -15,6 +16,7 @@ from flash_commerce.core.exceptions import (
     ProductNotFoundError,
 )
 from flash_commerce.models.order import Order, OrderItem, OrderStatus
+from flash_commerce.models.outbox import OutboxEvent, OutboxEventStatus
 from flash_commerce.models.product import Product
 from flash_commerce.repositories.base import OrderDTO, OrderItemDTO
 from flash_commerce.repositories.product_repo import InMemoryProductRepository
@@ -132,6 +134,58 @@ class SqlAlchemyOrderRepository:
             items=order_items,
         )
         self._session.add(order)
+        # 先 flush 获取数据库分配的 order.id，再在同一事务内原子写入 Transactional Outbox 事件！
+        await self._session.flush()
+        outbox_payload = json.dumps(
+            {
+                "order_id": order.id,
+                "order_no": order.order_no,
+                "user_id": user_id,
+                "items": [
+                    {"product_id": pid, "quantity": qty}
+                    for pid, qty in items_by_product_id
+                ],
+            },
+            separators=(",", ":"),
+        )
+        self._session.add(
+            OutboxEvent(
+                aggregate_type="order",
+                aggregate_id=order.order_no,
+                event_type="order.created",
+                payload=outbox_payload,
+                status=OutboxEventStatus.PENDING.value,
+            )
+        )
+        await self._session.commit()
+        return self._to_dto(order)
+
+    async def auto_cancel_if_pending(self, order_id: int) -> OrderDTO | None:
+        """幂等超时自动关单：仅当订单仍处于 pending 态时关单并回补 PG 库存，已支付/已取消安全返回 None。"""
+        stmt = (
+            select(Order)
+            .options(selectinload(Order.items))
+            .where(Order.id == order_id)
+            .with_for_update()
+        )
+        order = await self._session.scalar(stmt)
+        if order is None or order.status != OrderStatus.PENDING.value:
+            return None
+
+        product_ids = sorted({item.product_id for item in order.items})
+        if product_ids:
+            p_stmt = (
+                select(Product)
+                .where(Product.id.in_(product_ids))
+                .order_by(Product.id.asc())
+                .with_for_update()
+            )
+            products = {p.id: p for p in (await self._session.scalars(p_stmt)).all()}
+            for item in order.items:
+                if item.product_id in products:
+                    products[item.product_id].stock += item.quantity
+
+        order.status = OrderStatus.CANCELLED.value
         await self._session.commit()
         return self._to_dto(order)
 

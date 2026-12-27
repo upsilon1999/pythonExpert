@@ -3,8 +3,10 @@
 # 路径：projects/p3_flash_commerce/docker-compose.yml
 #
 # 端口规划（避免与本机及 P2 短链的 15442 / 16392 冲突）：
-#   - PostgreSQL 16：宿主机 15443 -> 容器 5432
-#   - Redis 7      ：宿主机 16393 -> 容器 6379
+#   - PostgreSQL 16      ：宿主机 15443 -> 容器 5432（默认 profile）
+#   - Redis 7            ：宿主机 16393 -> 容器 6379（默认 profile）
+#   - RabbitMQ 3 (AMQP)  ：宿主机 5683  -> 容器 5672（--profile mq 按需启动！）
+#   - RabbitMQ 3 (Web UI)：宿主机 15683 -> 容器 15672（http://127.0.0.1:15683）
 # ==============================================================================
 
 name: pyexpert-p3-flash-commerce
@@ -49,8 +51,29 @@ services:
       timeout: 3s
       retries: 10
 
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: p3_commerce_rabbitmq
+    profiles: ["mq"]
+    ports:
+      - "${RABBITMQ_AMQP_PORT:-5683}:5672"
+      - "${RABBITMQ_UI_PORT:-15683}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER:-commerce}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:-commerce_dev_pass}"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - p3_rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
 volumes:
   p3_pgdata:
     name: pyexpert_p3_pgdata
   p3_redis_data:
     name: pyexpert_p3_redis_data
+  p3_rabbitmq_data:
+    name: pyexpert_p3_rabbitmq_data

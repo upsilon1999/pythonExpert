@@ -60,6 +60,8 @@ dump.rdb
 pgdata/
 redis_data/
 rabbitmq_data/
+celerybeat-schedule*
+celerybeat.pid
 
 # --- 6. Docker 本地覆盖配置 ---
 docker-compose.override.yml
