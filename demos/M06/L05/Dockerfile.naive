@@ -1,0 +1,22 @@
+# ==============================================================================
+# 【反面教材】单阶段肥胖、不安全且破坏层缓存的 Naive Dockerfile
+# 路径：demos/M06/L05/Dockerfile.naive
+# 问题清单：
+#   1. 基于完整 Debian python:3.12（含 gcc/git/大量系统库），镜像动辄 > 1.0 GB！
+#   2. 先 COPY . . 再 pip install：改 1 行 app.py 就会让依赖安装层缓存彻底失效！
+#   3. pip 未加 --no-cache-dir：把下载缓存白白封进镜像层！
+#   4. 默认 root 用户运行：一旦应用遭 RCE 攻击，攻击者直接拿下容器 root 权限！
+#   5. 单进程 Uvicorn 启动：白白浪费多核 CPU 且缺乏 Worker 崩溃守护！
+# ==============================================================================
+FROM python:3.12
+
+WORKDIR /app
+
+# 反模式：源码与依赖一起拷贝，任意修改业务代码都会重新下载安装全部依赖
+COPY . .
+
+RUN pip install -r requirements.txt
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]

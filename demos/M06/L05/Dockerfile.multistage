@@ -1,0 +1,53 @@
+# ==============================================================================
+# 【工业级正例】多阶段构建（Multi-stage Build）瘦身 + 非 root + Gunicorn 多 Worker
+# 路径：demos/M06/L05/Dockerfile.multistage
+# ==============================================================================
+
+# -------------------- Stage 1: builder（依赖编译与安装阶段）--------------------
+FROM python:3.12-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /build
+
+# 隔离安装到独立虚拟环境 /opt/venv，便于 Stage 2 一键完整拷贝
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# 先只拷贝依赖清单：只要 requirements.txt 不变，Docker 层缓存 100% 命中！
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+
+# -------------------- Stage 2: runtime（极简生产运行阶段）----------------------
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
+
+# 1. 创建非 root 最小权限系统用户（UID/GID 固定为 10001，符合容器安全基线）
+RUN groupadd --system --gid 10001 appgroup \
+    && useradd --system --uid 10001 --gid appgroup --no-create-home appuser
+
+WORKDIR /app
+
+# 2. 仅从 builder 阶段拷贝现成的虚拟环境，不带入任何构建期缓存或编译工具
+COPY --from=builder --chown=appuser:appgroup /opt/venv /opt/venv
+
+# 3. 拷贝业务源码（高频变动层放最后，最大化复用缓存）
+COPY --chown=appuser:appgroup app.py ./app.py
+
+# 4. 切换到非 root 用户运行
+USER appuser
+
+EXPOSE 8000
+
+# 5. 内置存活探针（直接用标准库 urllib，无需额外安装 curl 增大镜像体积与攻击面）
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)" || exit 1
+
+# 6. Gunicorn 主进程守护 + Uvicorn ASGI Worker 多进程并发
+CMD ["gunicorn", "app:app", "-k", "uvicorn.workers.UvicornWorker", "--workers", "2", "--bind", "0.0.0.0:8000", "--graceful-timeout", "30", "--access-logfile", "-"]

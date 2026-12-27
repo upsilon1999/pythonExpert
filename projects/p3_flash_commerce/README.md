@@ -1,4 +1,4 @@
-# P3-flash-commerce（旗舰贯穿项目｜MS-3 异步削峰与可靠事件驱动完整版 v3.0.0）
+# P3-flash-commerce（旗舰贯穿项目｜MS-4 生产容器化与 Nginx 网关演进版 v3.1.0）
 
 高并发秒杀与订单履约后端系统，贯穿 **M05-L04 ~ M06-L07** 按工业界真实演进路径分 4 个里程碑（MS-1 ~ MS-4）持续迭代：
 - **✅ MS-1（规范单体完整版 v1.0.0 · `M05-L04 ~ M05-L07`）**：
@@ -14,7 +14,9 @@
   - `docker-compose.yml` 新增 `--profile mq` 按需编排 RabbitMQ 3（AMQP `5683` / UI `15683`）；
   - Alembic `0003` 新增 `outbox_events` 事务发件箱表，下单同事务原子落盘事件 + `FOR UPDATE SKIP LOCKED` Outbox Relay 断网自愈补发；
   - Celery 5 生产调优（`acks_late=True`、`prefetch=1`、指数退避重试）+ RabbitMQ DLX 死信延迟队列实现 **15 分钟超时未支付自动关单并双回补 PG/Redis 库存**！
-- **⬜ MS-4（生产容器化与可观测性 · `M06-L05 ~ M06-L07`）**：多阶段 Dockerfile + Nginx + Prometheus/Grafana/Jaeger + OWASP 安全加固。
+- **🚧 MS-4（生产容器化与可观测性 · `M06-L05 ~ M06-L07`）**：
+  - ✅ **`M06-L05`（v3.1.0）**：多阶段构建安全 `Dockerfile`（非 root `appuser` + Gunicorn 多 Worker + `/healthz` & `/readyz` 探针）+ `deploy/nginx.conf` 双副本负载均衡与 Gzip 网关（`--profile prod`，唯一入口 `http://127.0.0.1:18080`）+ `.github/workflows/ci.yml` 全自动 CI 流水线！
+  - ⬜ `M06-L06 ~ M06-L07`：Prometheus/Grafana/OpenTelemetry/Jaeger 可观测性与 OWASP 安全加固。
 
 ## 快速上手（Windows 11 PowerShell）
 
@@ -22,25 +24,18 @@
 cd E:\workspace\pythonExpert\projects\p3_flash_commerce
 conda activate p3-flash-commerce  # 若尚未创建：conda env create -f .\environment.yml
 
-# 1. 复制配置模板并一键启动 PG 16 (15443) + Redis 7 (16393) + RabbitMQ 3 (5683 / UI 15683)
+# 模式 A：本地开发与全套测试（宿主机 Conda 运行 Python + 容器跑中间件）
 Copy-Item .\.env.example .\.env
 docker compose --profile mq up -d --wait
-
-# 2. 使用 Alembic 执行数据库建表（0001 -> 0003 含 outbox_events）与零漂移校验
 alembic upgrade head
 alembic check
-
-# 3. 运行全套 26 条异步测试（含 Outbox 断点自愈、幂等超时关单与真实 PG/Redis/RabbitMQ 联调！）
 pytest -v
 
-# 4. 可选：启动 Celery Worker（Windows 11 必加 --pool=solo）与 DLX 超时关单消费者
-#    $env:PYTHONPATH = "src"
-#    celery -A flash_commerce.workers.celery_app:celery_app worker --loglevel=info --pool=solo
-#    python -m flash_commerce.workers.dlx_consumer
+# 模式 B：生产容器化双副本 + Nginx 网关一键启动（唯一入口 http://127.0.0.1:18080）
+docker compose --profile prod up -d --build --wait
+Invoke-RestMethod http://127.0.0.1:18080/healthz
+Invoke-RestMethod http://127.0.0.1:18080/readyz
 
-# 5. 一键运行 MS-1 直连 DB vs MS-2 Redis Lua + 限流 并发压测对比报告！
-python .\loadtest\ms1_vs_ms2_benchmark.py
-
-# 6. 学完后清理全部中间件容器（含 --profile mq）
-docker compose --profile mq down -v
+# 学完后清理全部容器（连同 profile）
+docker compose --profile prod --profile mq down -v
 ```

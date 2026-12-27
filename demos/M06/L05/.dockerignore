@@ -1,0 +1,10 @@
+# M06-L05 实验目录构建上下文忽略清单（防止无关文件与密钥打进镜像）
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.log
+docker-compose.yml
+nginx.conf
+verify_lb_and_failover.py
+Dockerfile.*

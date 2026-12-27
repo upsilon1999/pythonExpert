@@ -1,12 +1,11 @@
 # ==============================================================================
-# 旗舰项目 3（P3-flash-commerce）基础设施编排（MS-1 默认 Profile：PG 16 + Redis 7）
+# 旗舰项目 3（P3-flash-commerce）基础设施与生产容器编排（MS-4 v3.1.0）
 # 路径：projects/p3_flash_commerce/docker-compose.yml
 #
-# 端口规划（避免与本机及 P2 短链的 15442 / 16392 冲突）：
-#   - PostgreSQL 16      ：宿主机 15443 -> 容器 5432（默认 profile）
-#   - Redis 7            ：宿主机 16393 -> 容器 6379（默认 profile）
-#   - RabbitMQ 3 (AMQP)  ：宿主机 5683  -> 容器 5672（--profile mq 按需启动！）
-#   - RabbitMQ 3 (Web UI)：宿主机 15683 -> 容器 15672（http://127.0.0.1:15683）
+# 按 --profile 按需启停（节省 Windows 11 内存）：
+#   - 默认 profile        ：PostgreSQL 16 (15443) + Redis 7 (16393)
+#   - --profile mq        ：额外启动 RabbitMQ 3 (AMQP 5683 / Web UI 15683)
+#   - --profile prod      ：额外启动一次性数据库迁移 migrate + app-1 / app-2 双副本 + Nginx 网关 (18080)
 # ==============================================================================
 
 name: pyexpert-p3-flash-commerce
@@ -69,6 +68,92 @@ services:
       interval: 5s
       timeout: 5s
       retries: 15
+
+  # -------------------- MS-4 生产容器化编排（--profile prod）--------------------
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pyexpert-p3-flash-commerce:3.1.0
+    container_name: p3_commerce_migrate
+    profiles: ["prod"]
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      APP_ENV: "production"
+      DATABASE_URL: "postgresql+asyncpg://${PG_USER:-commerce}:${PG_PASSWORD:-commerce_dev_pass}@postgres:5432/${PG_DB:-commerce_db}"
+      REDIS_URL: "redis://redis:6379/0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pyexpert-p3-flash-commerce:3.1.0
+    container_name: p3_commerce_app_1
+    profiles: ["prod"]
+    environment:
+      APP_ENV: "production"
+      INSTANCE_NAME: "p3-app-1"
+      DATABASE_URL: "postgresql+asyncpg://${PG_USER:-commerce}:${PG_PASSWORD:-commerce_dev_pass}@postgres:5432/${PG_DB:-commerce_db}"
+      REDIS_URL: "redis://redis:6379/0"
+      RABBITMQ_URL: "amqp://${RABBITMQ_USER:-commerce}:${RABBITMQ_PASSWORD:-commerce_dev_pass}@rabbitmq:5672//"
+      CELERY_RESULT_BACKEND: "redis://redis:6379/1"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:-prod-demo-change-me-at-least-32-random-bytes-2026}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  app-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pyexpert-p3-flash-commerce:3.1.0
+    container_name: p3_commerce_app_2
+    profiles: ["prod"]
+    environment:
+      APP_ENV: "production"
+      INSTANCE_NAME: "p3-app-2"
+      DATABASE_URL: "postgresql+asyncpg://${PG_USER:-commerce}:${PG_PASSWORD:-commerce_dev_pass}@postgres:5432/${PG_DB:-commerce_db}"
+      REDIS_URL: "redis://redis:6379/0"
+      RABBITMQ_URL: "amqp://${RABBITMQ_USER:-commerce}:${RABBITMQ_PASSWORD:-commerce_dev_pass}@rabbitmq:5672//"
+      CELERY_RESULT_BACKEND: "redis://redis:6379/1"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:-prod-demo-change-me-at-least-32-random-bytes-2026}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: p3_commerce_nginx
+    profiles: ["prod"]
+    ports:
+      - "${NGINX_PORT:-18080}:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app-1:
+        condition: service_healthy
+      app-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx-health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
 
 volumes:
   p3_pgdata:

@@ -1,0 +1,31 @@
+# ==============================================================================
+# P3-flash-commerce Docker 构建上下文忽略清单
+# 路径：projects/p3_flash_commerce/.dockerignore
+# 作用：1. 严防本地 .env / 密钥误打包进生产镜像；2. 剔除测试/缓存，显著提速 docker build
+# ==============================================================================
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+tests/
+loadtest/
+deploy/
+docker-compose*.yml
+environment.yml
+*.log
+*.db
+*.sqlite*
+celerybeat-schedule*
+celerybeat.pid
