@@ -1,4 +1,4 @@
-"""P3 FastAPI 依赖注入装配中心：AsyncSession、AuthService、JWT 认证与 RBAC 角色守卫。"""
+"""P3 FastAPI 依赖注入装配中心：AsyncSession、三大业务 Service、JWT 认证与 RBAC 角色守卫。"""
 
 from __future__ import annotations
 
@@ -13,10 +13,19 @@ from flash_commerce.core.config import Settings, get_settings
 from flash_commerce.core.exceptions import InvalidTokenError
 from flash_commerce.core.security import TokenClaims, decode_jwt_token
 from flash_commerce.models.user import UserRole
-from flash_commerce.repositories.base import AsyncUserRepositoryProtocol, TokenBlacklistProtocol
+from flash_commerce.repositories.base import (
+    AsyncOrderRepositoryProtocol,
+    AsyncProductRepositoryProtocol,
+    AsyncUserRepositoryProtocol,
+    TokenBlacklistProtocol,
+)
+from flash_commerce.repositories.order_repo import SqlAlchemyOrderRepository
+from flash_commerce.repositories.product_repo import SqlAlchemyProductRepository
 from flash_commerce.repositories.token_blacklist import RedisTokenBlacklist
 from flash_commerce.repositories.user_repo import SqlAlchemyUserRepository
 from flash_commerce.services.auth_service import AuthService
+from flash_commerce.services.order_service import OrderService
+from flash_commerce.services.product_service import ProductService
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -36,6 +45,18 @@ async def get_user_repo(
     return SqlAlchemyUserRepository(session)
 
 
+async def get_product_repo(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> AsyncProductRepositoryProtocol:
+    return SqlAlchemyProductRepository(session)
+
+
+async def get_order_repo(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> AsyncOrderRepositoryProtocol:
+    return SqlAlchemyOrderRepository(session)
+
+
 async def get_token_blacklist(request: Request) -> TokenBlacklistProtocol:
     return RedisTokenBlacklist(request.app.state.redis_client)
 
@@ -46,6 +67,18 @@ async def get_auth_service(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AuthService:
     return AuthService(user_repo=user_repo, blacklist=blacklist, settings=settings)
+
+
+async def get_product_service(
+    product_repo: Annotated[AsyncProductRepositoryProtocol, Depends(get_product_repo)],
+) -> ProductService:
+    return ProductService(product_repo=product_repo)
+
+
+async def get_order_service(
+    order_repo: Annotated[AsyncOrderRepositoryProtocol, Depends(get_order_repo)],
+) -> OrderService:
+    return OrderService(order_repo=order_repo)
 
 
 def get_current_claims(

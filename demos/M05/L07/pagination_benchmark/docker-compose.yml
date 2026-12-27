@@ -1,0 +1,31 @@
+# ==============================================================================
+# M05-L07 L2 实验室基础设施：50 万行商品深分页性能对决专用 PostgreSQL 16
+# 路径：demos/M05/L07/pagination_benchmark/docker-compose.yml
+#
+# 端口规划（避免与 P2 的 15442、P3 的 15443、L03 的 15453、L06 的 15456 冲突）：
+#   - PostgreSQL 16：宿主机 15457 -> 容器 5432
+#
+# 使用方式（Windows 11 PowerShell）：
+#   1. 启动数据库：docker compose -f .\demos\M05\L07\pagination_benchmark\docker-compose.yml up -d --wait
+#   2. 运行对决  ：python .\demos\M05\L07\pagination_benchmark\pagination_benchmark_lab.py
+#   3. 停止清理  ：docker compose -f .\demos\M05\L07\pagination_benchmark\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m05-l07-pagination-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: m05_l07_pagination_postgres
+    ports:
+      - "${PAGINATION_LAB_PG_PORT:-15457}:5432"
+    environment:
+      POSTGRES_USER: "${PAGINATION_LAB_PG_USER:-bench_user}"
+      POSTGRES_PASSWORD: "${PAGINATION_LAB_PG_PASS:-bench_pass}"
+      POSTGRES_DB: "${PAGINATION_LAB_PG_DB:-bench_shop_db}"
+      TZ: "Asia/Shanghai"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PAGINATION_LAB_PG_USER:-bench_user} -d ${PAGINATION_LAB_PG_DB:-bench_shop_db}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15

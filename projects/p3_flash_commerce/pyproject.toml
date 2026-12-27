@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p3-flash-commerce"
-version = "0.3.0"
-description = "P3 旗舰贯穿项目：高并发秒杀与订单履约后端系统（MS-1 演进：认证 RBAC + 全局治理 + PG Savepoint 集成测试体系）"
+version = "1.0.0"
+description = "P3 旗舰贯穿项目：高并发秒杀与订单履约后端系统（MS-1 规范单体完整版：认证 RBAC + 全局治理 + 商品游标分页 + 订单状态机 + PG Savepoint 集成测试）"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []

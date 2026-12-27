@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 from flash_commerce.api.dependencies import get_db_session, get_token_blacklist
 from flash_commerce.core.config import get_settings
 from flash_commerce.main import create_app
-from flash_commerce.models.user import Base
+from flash_commerce.models import Base
 from flash_commerce.repositories.token_blacklist import InMemoryTokenBlacklist
 
 

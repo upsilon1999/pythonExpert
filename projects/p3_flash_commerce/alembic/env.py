@@ -18,7 +18,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from flash_commerce.core.config import get_settings  # noqa: E402
-from flash_commerce.models.user import Base  # noqa: E402
+from flash_commerce.models import Base  # noqa: E402, F401 (加载全部模型以供 autogenerate 扫描)
 
 config = context.config
 if config.config_file_name is not None:

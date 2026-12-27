@@ -43,3 +43,45 @@ class UserNotFoundError(DomainError):
     status_code = 404
     error_code = "AUTH_USER_NOT_FOUND"
     title = "User Not Found"
+
+
+class InvalidCursorError(DomainError):
+    status_code = 400
+    error_code = "PAGINATION_INVALID_CURSOR"
+    title = "Invalid Pagination Cursor"
+
+
+class DuplicateSkuError(DomainError):
+    status_code = 409
+    error_code = "PRODUCT_DUPLICATE_SKU"
+    title = "Duplicate Product SKU"
+
+
+class ProductNotFoundError(DomainError):
+    status_code = 404
+    error_code = "PRODUCT_NOT_FOUND"
+    title = "Product Not Found"
+
+
+class InsufficientStockError(DomainError):
+    status_code = 409
+    error_code = "STOCK_INSUFFICIENT"
+    title = "Insufficient Stock"
+
+
+class OrderNotFoundError(DomainError):
+    status_code = 404
+    error_code = "ORDER_NOT_FOUND"
+    title = "Order Not Found"
+
+
+class OrderAccessDeniedError(DomainError):
+    status_code = 403
+    error_code = "ORDER_ACCESS_DENIED"
+    title = "Order Access Denied"
+
+
+class InvalidOrderStateError(DomainError):
+    status_code = 409
+    error_code = "ORDER_INVALID_STATE_TRANSITION"
+    title = "Invalid Order State Transition"

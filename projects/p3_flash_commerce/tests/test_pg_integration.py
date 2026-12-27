@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 import httpx
 import pytest
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from flash_commerce.models.user import User
+from flash_commerce.core.security import hash_password
+from flash_commerce.models import Order, Product, User, UserRole
 
 pytestmark = pytest.mark.integration
 
@@ -59,10 +62,113 @@ async def test_pg_full_auth_and_refresh_lifecycle(pg_client: httpx.AsyncClient) 
     assert replay.status_code == 401
 
 
-async def test_pg_users_table_clean_after_rollbacks(pg_engine: AsyncEngine) -> None:
-    """绕过测试夹具直查真实 PostgreSQL 16，证明 pg_alice 零残留！"""
-    async with pg_engine.connect() as fresh_conn:
-        cnt = await fresh_conn.scalar(
-            select(func.count()).select_from(User).where(User.username == "pg_alice")
+async def test_pg_ms1_end_to_end_products_orders_and_cancel_restore(
+    pg_client: httpx.AsyncClient,
+    pg_session: AsyncSession,
+) -> None:
+    """真实 PostgreSQL 16 全链路验证：运营建商品 -> 游标分页 -> 买家下单扣库存 -> 取消回补 -> 0 脏数据！"""
+    # 在同一 Savepoint 会话内预置运营账号（测试结束随外层事务一起自动回滚）
+    ops_user = User(
+        username="pg_ops",
+        email="pg_ops@shop.com",
+        password_hash=hash_password("FlashOps2026"),
+        role=UserRole.OPERATOR.value,
+        is_active=True,
+    )
+    pg_session.add(ops_user)
+    await pg_session.commit()
+
+    # 注册普通买家并分别登录
+    assert (
+        await pg_client.post(
+            "/api/v1/auth/register",
+            json={"username": "pg_buyer", "email": "pg_buyer@shop.com", "password": "FlashBuy2026"},
         )
-    assert cnt == 0
+    ).status_code == 201
+
+    ops_hdr = {
+        "Authorization": f"Bearer {(await pg_client.post('/api/v1/auth/login', json={'username': 'pg_ops', 'password': 'FlashOps2026'})).json()['access_token']}"
+    }
+    buyer_hdr = {
+        "Authorization": f"Bearer {(await pg_client.post('/api/v1/auth/login', json={'username': 'pg_buyer', 'password': 'FlashBuy2026'})).json()['access_token']}"
+    }
+
+    # 运营创建 2 件商品
+    p1 = (
+        await pg_client.post(
+            "/api/v1/products",
+            headers=ops_hdr,
+            json={"sku": "PG-ITEM-001", "name": "真库秒杀耳机", "price": "399.00", "stock": 6},
+        )
+    ).json()
+    p2 = (
+        await pg_client.post(
+            "/api/v1/products",
+            headers=ops_hdr,
+            json={"sku": "PG-ITEM-002", "name": "真库充电头", "price": "99.50", "stock": 4},
+        )
+    ).json()
+
+    # 真实 PG 游标分页（limit=1 连续两页）
+    page1 = (await pg_client.get("/api/v1/products", params={"limit": 1})).json()
+    assert len(page1["items"]) == 1 and page1["has_more"] is True
+    page2 = (
+        await pg_client.get("/api/v1/products", params={"limit": 1, "cursor": page1["next_cursor"]})
+    ).json()
+    assert len(page2["items"]) == 1
+    assert page1["items"][0]["id"] > page2["items"][0]["id"]
+
+    # 买家真实事务下单（同时买 2 件 p1 + 1 件 p2）
+    order_resp = await pg_client.post(
+        "/api/v1/orders",
+        headers=buyer_hdr,
+        json={"items": [{"product_id": p1["id"], "quantity": 2}, {"product_id": p2["id"], "quantity": 1}]},
+    )
+    assert order_resp.status_code == 201
+    order = order_resp.json()
+    assert Decimal(order["total_amount"]) == Decimal("897.50")
+
+    # 校验真实 PG 库存已扣减（p1: 6->4, p2: 4->3）
+    assert (await pg_client.get(f"/api/v1/products/{p1['id']}")).json()["stock"] == 4
+    assert (await pg_client.get(f"/api/v1/products/{p2['id']}")).json()["stock"] == 3
+
+    # 查询“我的订单”游标列表（验证 selectinload 零 N+1 与零 MissingGreenlet）
+    my_orders = (await pg_client.get("/api/v1/orders", headers=buyer_hdr)).json()
+    assert len(my_orders["items"]) == 1
+    assert len(my_orders["items"][0]["items"]) == 2
+
+    # 取消订单 -> 真实 PG 同事务回补库存（p1: 4->6, p2: 3->4）
+    cancel_resp = await pg_client.post(f"/api/v1/orders/{order['id']}/cancel", headers=buyer_hdr)
+    assert cancel_resp.status_code == 200
+    assert cancel_resp.json()["status"] == "cancelled"
+    assert (await pg_client.get(f"/api/v1/products/{p1['id']}")).json()["stock"] == 6
+    assert (await pg_client.get(f"/api/v1/products/{p2['id']}")).json()["stock"] == 4
+
+    # 运营调整库存（真实 PG 行锁 UPDATE + updated_at 不触发 MissingGreenlet）
+    patch_resp = await pg_client.patch(
+        f"/api/v1/products/{p1['id']}/stock",
+        headers=ops_hdr,
+        json={"delta": 4},
+    )
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["stock"] == 10
+
+    # 已取消订单再次尝试支付 -> 状态机在真实 PG 下铁拳拦截 409！
+    revive_resp = await pg_client.post(f"/api/v1/orders/{order['id']}/pay", headers=buyer_hdr)
+    assert revive_resp.status_code == 409
+    assert revive_resp.json()["code"] == "ORDER_INVALID_STATE_TRANSITION"
+
+
+async def test_pg_tables_clean_after_rollbacks(pg_engine: AsyncEngine) -> None:
+    """绕过测试夹具直查真实 PostgreSQL 16，证明用户、商品、订单全表零残留！"""
+    async with pg_engine.connect() as fresh_conn:
+        u_cnt = await fresh_conn.scalar(
+            select(func.count()).select_from(User).where(User.username.in_(["pg_alice", "pg_ops", "pg_buyer"]))
+        )
+        p_cnt = await fresh_conn.scalar(
+            select(func.count()).select_from(Product).where(Product.sku.in_(["PG-ITEM-001", "PG-ITEM-002"]))
+        )
+        o_cnt = await fresh_conn.scalar(select(func.count()).select_from(Order))
+    assert u_cnt == 0
+    assert p_cnt == 0
+    assert o_cnt == 0

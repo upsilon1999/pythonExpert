@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**30 / 38 已完成（78.9%）**  
-> **最近更新**：2026-12-27（完成 `M05-L06` 交付，攻克 SQLAlchemy 2.0 外层事务 + Savepoint 自动回滚隔离，并为旗舰项目 **P3 MS-1 v0.3.0** 补齐 11 条全绿测试体系！）
+> **当前进度**：**31 / 38 已完成（81.6%）**  
+> **最近更新**：2026-12-27（完成 `M05-L07` 收官交付，**M05 现代 Python Web 工程化实战 7/7 圆满毕业！** 正式交付旗舰项目 **P3 MS-1 v1.0.0 规范单体**——含商品/库存/游标分页/原子下单/订单状态机/IDOR 防线与 15 条全绿测试，并实测 50 万行 PG 16 深分页游标千倍引擎加速！）
 
 ---
 
@@ -51,7 +51,7 @@
 | **M04-L06** | 缓存设计模式与初步防坑（+ 启动 P2 短链存储原型） | ✅ 已完成 | `docs/M04_backend_infra/M04-L06_cache_aside_and_p2_prototype.md` | `demos/M04/L06/`、`projects/p2_url_shortener/`（v0.1.0 原型） | `reviews/M04-L06_review.md` |
 | **M04-L07** | 系统解耦与异步削峰：消息队列与 RabbitMQ 原理 | ✅ 已完成 | `docs/M04_backend_infra/M04-L07_message_queue_and_rabbitmq.md` | `demos/M04/L07/` | `reviews/M04-L07_review.md` |
 
-## 阶段五（M05）：现代 Python Web 工程化实战（6 / 7）
+## 阶段五（M05）：现代 Python Web 工程化实战（7 / 7）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -61,7 +61,7 @@
 | **M05-L04** | 身份认证与权限控制：密码学基础、JWT 与 RBAC（+ 启动 P3 MS-1） | ✅ 已完成 | `docs/M05_web_engineering/M05-L04_auth_cryptography_jwt_and_rbac.md` | `demos/M05/L04/jwt_rbac_demo/`、`projects/p3_flash_commerce/`（MS-1 认证与 RBAC 起步版） | `reviews/M05-L04_review.md` |
 | **M05-L05** | 可维护性基石：统一响应、全局异常治理与结构化日志 | ✅ 已完成 | `docs/M05_web_engineering/M05-L05_unified_errors_middleware_and_logging.md` | `demos/M05/L05/observability_middleware/`、`projects/p3_flash_commerce/`（MS-1 v0.2.0 接入全局异常与 JSON 日志） | `reviews/M05-L05_review.md` |
 | **M05-L06** | 工业级测试体系：异步集成测试与事务回滚隔离 | ✅ 已完成 | `docs/M05_web_engineering/M05-L06_async_integration_testing_and_rollback.md` | `demos/M05/L06/async_integration_test/`、`projects/p3_flash_commerce/`（MS-1 v0.3.0 接入 PG Savepoint 集成测试） | `reviews/M05-L06_review.md` |
-| **M05-L07** | 项目 3 里程碑 1 整合：电商核心单体（MS-1）设计与代码评审 | ⬜ 未开始 | — | — | — |
+| **M05-L07** | 项目 3 里程碑 1 整合：电商核心单体（MS-1）设计与代码评审 | ✅ 已完成 | `docs/M05_web_engineering/M05-L07_p3_ms1_ecommerce_monolith_and_review.md` | `demos/M05/L07/`、`projects/p3_flash_commerce/`（**MS-1 规范单体完整版 v1.0.0**） | `reviews/M05-L07_review.md` |
 
 ## 阶段六（M06）：资深后端进阶——高并发、分布式、容器化与可观测性（0 / 7）
 
