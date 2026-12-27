@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, Query, status
 
 from flash_commerce.api.dependencies import (
     get_current_claims,
@@ -14,7 +14,11 @@ from flash_commerce.api.dependencies import (
 from flash_commerce.core.security import TokenClaims
 from flash_commerce.models.user import UserRole
 from flash_commerce.repositories.base import OrderDTO
-from flash_commerce.schemas.order import OrderCreateRequest, OrderPublic
+from flash_commerce.schemas.order import (
+    FlashSaleOrderRequest,
+    OrderCreateRequest,
+    OrderPublic,
+)
 from flash_commerce.schemas.pagination import CursorPage
 from flash_commerce.services.order_service import OrderService
 
@@ -27,14 +31,44 @@ CurrentUserDep = Annotated[TokenClaims, Depends(get_current_claims)]
     "",
     response_model=OrderPublic,
     status_code=status.HTTP_201_CREATED,
-    summary="创建订单（单事务按主键升序锁库存扣减 + 冻结商品名与单价快照）",
+    summary="创建普通订单（支持 Idempotency-Key 幂等防重 + 按主键升序锁库存扣减）",
 )
 async def create_order(
     payload: OrderCreateRequest,
     claims: CurrentUserDep,
     service: OrderServiceDep,
-) -> OrderDTO:
-    return await service.create_order(user_id=claims.user_id, payload=payload)
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias="Idempotency-Key", min_length=8, max_length=128),
+    ] = None,
+) -> OrderPublic:
+    return await service.create_order(
+        user_id=claims.user_id,
+        payload=payload,
+        idempotency_key=idempotency_key,
+    )
+
+
+@router.post(
+    "/flash-sale",
+    response_model=OrderPublic,
+    status_code=status.HTTP_201_CREATED,
+    summary="高并发秒杀下单（Redis Lua 原子预扣零超卖 + 一人一单 + Idempotency-Key 幂等防重）",
+)
+async def create_flash_sale_order(
+    payload: FlashSaleOrderRequest,
+    claims: CurrentUserDep,
+    service: OrderServiceDep,
+    idempotency_key: Annotated[
+        str | None,
+        Header(alias="Idempotency-Key", min_length=8, max_length=128),
+    ] = None,
+) -> OrderPublic:
+    return await service.create_flash_sale_order(
+        user_id=claims.user_id,
+        payload=payload,
+        idempotency_key=idempotency_key,
+    )
 
 
 @router.get(

@@ -1,0 +1,50 @@
+# ==============================================================================
+# M06-L02 L3 实验室基础设施：分布式锁、Redis Lua 原子预扣与接口幂等性（PG 16 + Redis 7）
+# 路径：demos/M06/L02/docker-compose.yml
+#
+# 端口规划（避免与 P2/P3 及 M06-L01 的 15461/16401 冲突）：
+#   - PostgreSQL 16：宿主机 15462 -> 容器 5432
+#   - Redis 7      ：宿主机 16402 -> 容器 6379
+#
+# 使用方式（Windows 11 PowerShell）：
+#   1. 启动实验容器：docker compose -f .\demos\M06\L02\docker-compose.yml up -d --wait
+#   2. 运行实验一  ：python .\demos\M06\L02\redis_lua_stock.py
+#   3. 运行实验二  ：python .\demos\M06\L02\idempotency_lab.py
+#   4. 停止彻底清理：docker compose -f .\demos\M06\L02\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m06-l02-lock-lua-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: m06_l02_postgres
+    ports:
+      - "${M06_L02_PG_PORT:-15462}:5432"
+    environment:
+      POSTGRES_USER: "${M06_L02_PG_USER:-idem_user}"
+      POSTGRES_PASSWORD: "${M06_L02_PG_PASS:-idem_pass}"
+      POSTGRES_DB: "${M06_L02_PG_DB:-idem_shop_db}"
+      TZ: "Asia/Shanghai"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${M06_L02_PG_USER:-idem_user} -d ${M06_L02_PG_DB:-idem_shop_db}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    container_name: m06_l02_redis
+    ports:
+      - "${M06_L02_REDIS_PORT:-16402}:6379"
+    command:
+      - "redis-server"
+      - "--maxmemory"
+      - "128mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10

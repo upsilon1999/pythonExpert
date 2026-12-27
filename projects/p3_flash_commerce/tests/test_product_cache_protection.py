@@ -9,6 +9,8 @@ import httpx
 import pytest
 
 from flash_commerce.api.dependencies import (
+    get_flash_sale_store,
+    get_idempotency_store,
     get_order_repo,
     get_product_cache,
     get_product_repo,
@@ -19,6 +21,8 @@ from flash_commerce.core.security import hash_password
 from flash_commerce.main import create_app
 from flash_commerce.models.user import UserRole
 from flash_commerce.repositories.base import ProductDTO
+from flash_commerce.repositories.flash_sale_store import InMemoryFlashSaleStore
+from flash_commerce.repositories.idempotency_store import InMemoryIdempotencyStore
 from flash_commerce.repositories.order_repo import InMemoryOrderRepository
 from flash_commerce.repositories.product_cache import InMemoryProductCache
 from flash_commerce.repositories.product_repo import InMemoryProductRepository
@@ -48,12 +52,16 @@ async def cache_test_env():
     product_repo = InstrumentedSlowProductRepo(latency_s=0.04)
     order_repo = InMemoryOrderRepository(product_repo)
     product_cache = InMemoryProductCache()
+    flash_store = InMemoryFlashSaleStore()
+    idem_store = InMemoryIdempotencyStore()
     blacklist = InMemoryTokenBlacklist()
 
     app.dependency_overrides[get_user_repo] = lambda: user_repo
     app.dependency_overrides[get_product_repo] = lambda: product_repo
     app.dependency_overrides[get_order_repo] = lambda: order_repo
     app.dependency_overrides[get_product_cache] = lambda: product_cache
+    app.dependency_overrides[get_flash_sale_store] = lambda: flash_store
+    app.dependency_overrides[get_idempotency_store] = lambda: idem_store
     app.dependency_overrides[get_token_blacklist] = lambda: blacklist
 
     await user_repo.create_user(

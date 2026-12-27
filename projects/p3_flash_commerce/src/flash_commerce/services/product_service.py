@@ -7,10 +7,15 @@ import random
 import uuid
 
 from flash_commerce.core.config import Settings, get_settings
-from flash_commerce.core.exceptions import DuplicateSkuError, ProductNotFoundError
+from flash_commerce.core.exceptions import (
+    DuplicateSkuError,
+    FlashSaleNotActiveError,
+    ProductNotFoundError,
+)
 from flash_commerce.repositories.base import (
     AsyncProductRepositoryProtocol,
     CacheLookupStatus,
+    FlashSaleStoreProtocol,
     ProductCacheProtocol,
     ProductDTO,
 )
@@ -23,10 +28,12 @@ class ProductService:
         self,
         product_repo: AsyncProductRepositoryProtocol,
         product_cache: ProductCacheProtocol | None = None,
+        flash_sale_store: FlashSaleStoreProtocol | None = None,
         settings: Settings | None = None,
     ) -> None:
         self._products = product_repo
         self._cache = product_cache
+        self._flash_sale = flash_sale_store
         self._settings = settings or get_settings()
 
     def _compute_jittered_ttl(self) -> int:
@@ -118,6 +125,16 @@ class ProductService:
         if self._cache is not None:
             await self._cache.delete_product(product_id)
         return updated
+
+    async def preload_flash_sale_stock(self, product_id: int) -> int:
+        """运营开启秒杀活动前，将 PostgreSQL 当前实时库存预热灌入 Redis 秒杀库存池。"""
+        if self._flash_sale is None:
+            raise FlashSaleNotActiveError("未配置秒杀库存存储")
+        product = await self._products.get_by_id(product_id)
+        if product is None or not product.is_active:
+            raise ProductNotFoundError(f"商品 ID={product_id} 不存在或已下架")
+        await self._flash_sale.preload_stock(product.id, stock=product.stock)
+        return product.stock
 
     async def list_products(
         self,

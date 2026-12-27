@@ -12,12 +12,16 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 
 from flash_commerce.api.dependencies import (
     get_db_session,
+    get_flash_sale_store,
+    get_idempotency_store,
     get_product_cache,
     get_token_blacklist,
 )
 from flash_commerce.core.config import get_settings
 from flash_commerce.main import create_app
 from flash_commerce.models import Base
+from flash_commerce.repositories.flash_sale_store import InMemoryFlashSaleStore
+from flash_commerce.repositories.idempotency_store import InMemoryIdempotencyStore
 from flash_commerce.repositories.product_cache import InMemoryProductCache
 from flash_commerce.repositories.token_blacklist import InMemoryTokenBlacklist
 
@@ -66,6 +70,8 @@ async def pg_client(pg_session: AsyncSession) -> AsyncIterator[httpx.AsyncClient
     app = create_app()
     blacklist = InMemoryTokenBlacklist()
     product_cache = InMemoryProductCache()
+    flash_store = InMemoryFlashSaleStore()
+    idem_store = InMemoryIdempotencyStore()
 
     async def _override_db_session() -> AsyncIterator[AsyncSession]:
         yield pg_session
@@ -73,6 +79,8 @@ async def pg_client(pg_session: AsyncSession) -> AsyncIterator[httpx.AsyncClient
     app.dependency_overrides[get_db_session] = _override_db_session
     app.dependency_overrides[get_token_blacklist] = lambda: blacklist
     app.dependency_overrides[get_product_cache] = lambda: product_cache
+    app.dependency_overrides[get_flash_sale_store] = lambda: flash_store
+    app.dependency_overrides[get_idempotency_store] = lambda: idem_store
     transport = httpx.ASGITransport(app=app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:

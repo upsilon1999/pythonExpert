@@ -23,6 +23,21 @@ class OrderCreateRequest(BaseModel):
     items: list[OrderItemCreateRequest] = Field(..., min_length=1, max_length=20)
 
 
+class FlashSaleOrderRequest(BaseModel):
+    """秒杀下单请求体（限定单商品与合理单次限购量，配合 Redis Lua 一人一单防刷）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: int = Field(..., ge=1)
+    quantity: int = Field(default=1, ge=1, le=5)
+
+
+class FlashSalePreloadResponse(BaseModel):
+    product_id: int
+    preloaded_stock: int
+    message: str
+
+
 class OrderItemPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

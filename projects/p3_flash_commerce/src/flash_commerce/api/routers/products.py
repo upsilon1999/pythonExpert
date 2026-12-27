@@ -10,6 +10,7 @@ from flash_commerce.api.dependencies import get_product_service, require_roles
 from flash_commerce.core.security import TokenClaims
 from flash_commerce.models.user import UserRole
 from flash_commerce.repositories.base import ProductDTO
+from flash_commerce.schemas.order import FlashSalePreloadResponse
 from flash_commerce.schemas.pagination import CursorPage
 from flash_commerce.schemas.product import (
     ProductCreateRequest,
@@ -70,3 +71,21 @@ async def adjust_product_stock(
     _claims: Annotated[TokenClaims, Depends(require_roles(UserRole.OPERATOR, UserRole.ADMIN))],
 ) -> ProductDTO:
     return await service.adjust_stock(product_id, delta=payload.delta)
+
+
+@router.post(
+    "/{product_id}/flash-sale/preload",
+    response_model=FlashSalePreloadResponse,
+    summary="预热秒杀库存至 Redis（RBAC：仅限 operator/admin；开启 Lua 原子预扣防超卖）",
+)
+async def preload_flash_sale(
+    product_id: int,
+    service: ProductServiceDep,
+    _claims: Annotated[TokenClaims, Depends(require_roles(UserRole.OPERATOR, UserRole.ADMIN))],
+) -> FlashSalePreloadResponse:
+    stock = await service.preload_flash_sale_stock(product_id)
+    return FlashSalePreloadResponse(
+        product_id=product_id,
+        preloaded_stock=stock,
+        message=f"已成功将商品 ID={product_id} 的 {stock} 件库存预热至 Redis 秒杀池",
+    )

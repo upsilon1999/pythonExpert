@@ -85,3 +85,27 @@ class InvalidOrderStateError(DomainError):
     status_code = 409
     error_code = "ORDER_INVALID_STATE_TRANSITION"
     title = "Invalid Order State Transition"
+
+
+class FlashSaleNotActiveError(DomainError):
+    status_code = 409
+    error_code = "FLASH_SALE_NOT_ACTIVE"
+    title = "Flash Sale Not Active"
+
+
+class DuplicateFlashPurchaseError(DomainError):
+    status_code = 409
+    error_code = "FLASH_SALE_DUPLICATE_PURCHASE"
+    title = "Duplicate Flash Sale Purchase"
+
+
+class IdempotencyConflictError(DomainError):
+    status_code = 409
+    error_code = "IDEMPOTENCY_CONFLICT"
+    title = "Idempotency Key Conflict"
+
+
+class IdempotencyInProgressError(DomainError):
+    status_code = 409
+    error_code = "IDEMPOTENCY_IN_PROGRESS"
+    title = "Idempotent Request In Progress"

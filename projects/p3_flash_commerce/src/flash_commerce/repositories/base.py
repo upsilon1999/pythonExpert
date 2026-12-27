@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Protocol
+from typing import Any, Protocol
 
 from flash_commerce.models.order import OrderStatus
 
@@ -118,6 +118,73 @@ class ProductCacheProtocol(Protocol):
     async def acquire_rebuild_lock(self, product_id: int, *, token: str, ttl_ms: int) -> bool: ...
 
     async def release_rebuild_lock(self, product_id: int, *, token: str) -> None: ...
+
+
+class FlashDeductStatus(StrEnum):
+    """Redis Lua 秒杀原子预扣库存返回状态。"""
+
+    OK = "ok"
+    NOT_ACTIVE = "not_active"
+    DUPLICATE_BUYER = "duplicate_buyer"
+    INSUFFICIENT_STOCK = "insufficient_stock"
+
+
+@dataclass(slots=True)
+class FlashDeductResult:
+    status: FlashDeductStatus
+    remaining_stock: int | None = None
+
+
+class FlashSaleStoreProtocol(Protocol):
+    """秒杀库存预热、Lua 原子预扣与异常回滚协议（生产 Redis 7 / 单测纯内存）。"""
+
+    async def preload_stock(
+        self, product_id: int, *, stock: int, ttl_sec: int = 86400
+    ) -> None: ...
+
+    async def try_deduct(
+        self, *, product_id: int, user_id: int, quantity: int
+    ) -> FlashDeductResult: ...
+
+    async def rollback_deduct(
+        self, *, product_id: int, user_id: int, quantity: int
+    ) -> None: ...
+
+    async def get_remaining_stock(self, product_id: int) -> int | None: ...
+
+
+class IdempotencyClaimStatus(StrEnum):
+    """Idempotency-Key 幂等占位四态结果。"""
+
+    ACQUIRED = "acquired"
+    REPLAY = "replay"
+    IN_PROGRESS = "in_progress"
+    FINGERPRINT_MISMATCH = "fingerprint_mismatch"
+
+
+@dataclass(slots=True)
+class IdempotencyClaimResult:
+    status: IdempotencyClaimStatus
+    cached_body: dict[str, Any] | None = None
+
+
+class IdempotencyStoreProtocol(Protocol):
+    """API 接口幂等键存储协议（生产 Redis 7 SET NX EX / 单测纯内存）。"""
+
+    async def claim(
+        self, *, scope_key: str, fingerprint: str, ttl_sec: int = 86400
+    ) -> IdempotencyClaimResult: ...
+
+    async def complete(
+        self,
+        *,
+        scope_key: str,
+        fingerprint: str,
+        response_body: dict[str, Any],
+        ttl_sec: int = 86400,
+    ) -> None: ...
+
+    async def release(self, *, scope_key: str) -> None: ...
 
 
 class AsyncProductRepositoryProtocol(Protocol):

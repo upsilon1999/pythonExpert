@@ -10,11 +10,19 @@ import redis.asyncio as aioredis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from flash_commerce.api.dependencies import get_db_session, get_product_cache, get_token_blacklist
+from flash_commerce.api.dependencies import (
+    get_db_session,
+    get_flash_sale_store,
+    get_idempotency_store,
+    get_product_cache,
+    get_token_blacklist,
+)
 from flash_commerce.core.config import get_settings
 from flash_commerce.core.security import hash_password
 from flash_commerce.main import create_app
 from flash_commerce.models import Order, Product, User, UserRole
+from flash_commerce.repositories.flash_sale_store import RedisFlashSaleStore
+from flash_commerce.repositories.idempotency_store import RedisIdempotencyStore
 from flash_commerce.repositories.product_cache import NULL_SENTINEL, RedisProductCache
 from flash_commerce.repositories.token_blacklist import InMemoryTokenBlacklist
 
@@ -185,6 +193,8 @@ async def test_pg_and_real_redis7_product_cache_invalidation(
     app.dependency_overrides[get_db_session] = _override_db
     app.dependency_overrides[get_token_blacklist] = lambda: InMemoryTokenBlacklist()
     app.dependency_overrides[get_product_cache] = lambda: RedisProductCache(rds)
+    app.dependency_overrides[get_flash_sale_store] = lambda: RedisFlashSaleStore(rds)
+    app.dependency_overrides[get_idempotency_store] = lambda: RedisIdempotencyStore(rds)
 
     created_pid: int | None = None
     missing_pid = 88888888
@@ -244,12 +254,42 @@ async def test_pg_and_real_redis7_product_cache_invalidation(
             ).status_code == 200
             assert await rds.get(detail_key) is None
             assert (await client.get(f"/api/v1/products/{created_pid}")).json()["stock"] == 18
+
+            # 4. 真实 Redis 7 Lua 秒杀预热 + 原子预扣 + Idempotency-Key 幂等重放联调！
+            assert (
+                await client.post(f"/api/v1/products/{created_pid}/flash-sale/preload", headers=ops_hdr)
+            ).status_code == 200
+            idem_hdr = {**ops_hdr, "Idempotency-Key": "pg-redis-real-idem-2026"}
+            f1 = await client.post(
+                "/api/v1/orders/flash-sale",
+                headers=idem_hdr,
+                json={"product_id": created_pid, "quantity": 2},
+            )
+            assert f1.status_code == 201
+            f2 = await client.post(
+                "/api/v1/orders/flash-sale",
+                headers=idem_hdr,
+                json={"product_id": created_pid, "quantity": 2},
+            )
+            assert f2.status_code == 201
+            assert f2.json()["order_no"] == f1.json()["order_no"]
+            assert await rds.get(f"p3:flash:stock:{created_pid}") == "16"
     finally:
         app.dependency_overrides.clear()
         keys_to_clean = [f"p3:product:detail:{missing_pid}"]
         if created_pid is not None:
-            keys_to_clean.append(f"p3:product:detail:{created_pid}")
-        await rds.delete(*keys_to_clean)
+            keys_to_clean.extend(
+                [
+                    f"p3:product:detail:{created_pid}",
+                    f"p3:flash:stock:{created_pid}",
+                    f"p3:flash:buyers:{created_pid}",
+                ]
+            )
+        # 清理本次真实 Redis 幂等键
+        idem_keys = [k async for k in rds.scan_iter(match="p3:idem:flash:*:pg-redis-real-idem-2026")]
+        keys_to_clean.extend(idem_keys)
+        if keys_to_clean:
+            await rds.delete(*keys_to_clean)
         await rds.aclose()
 
 

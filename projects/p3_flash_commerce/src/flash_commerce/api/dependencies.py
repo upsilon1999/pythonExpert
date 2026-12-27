@@ -17,9 +17,13 @@ from flash_commerce.repositories.base import (
     AsyncOrderRepositoryProtocol,
     AsyncProductRepositoryProtocol,
     AsyncUserRepositoryProtocol,
+    FlashSaleStoreProtocol,
+    IdempotencyStoreProtocol,
     ProductCacheProtocol,
     TokenBlacklistProtocol,
 )
+from flash_commerce.repositories.flash_sale_store import RedisFlashSaleStore
+from flash_commerce.repositories.idempotency_store import RedisIdempotencyStore
 from flash_commerce.repositories.order_repo import SqlAlchemyOrderRepository
 from flash_commerce.repositories.product_cache import RedisProductCache
 from flash_commerce.repositories.product_repo import SqlAlchemyProductRepository
@@ -67,6 +71,14 @@ async def get_product_cache(request: Request) -> ProductCacheProtocol:
     return RedisProductCache(request.app.state.redis_client)
 
 
+async def get_flash_sale_store(request: Request) -> FlashSaleStoreProtocol:
+    return RedisFlashSaleStore(request.app.state.redis_client)
+
+
+async def get_idempotency_store(request: Request) -> IdempotencyStoreProtocol:
+    return RedisIdempotencyStore(request.app.state.redis_client)
+
+
 async def get_auth_service(
     user_repo: Annotated[AsyncUserRepositoryProtocol, Depends(get_user_repo)],
     blacklist: Annotated[TokenBlacklistProtocol, Depends(get_token_blacklist)],
@@ -78,11 +90,13 @@ async def get_auth_service(
 async def get_product_service(
     product_repo: Annotated[AsyncProductRepositoryProtocol, Depends(get_product_repo)],
     product_cache: Annotated[ProductCacheProtocol, Depends(get_product_cache)],
+    flash_sale_store: Annotated[FlashSaleStoreProtocol, Depends(get_flash_sale_store)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> ProductService:
     return ProductService(
         product_repo=product_repo,
         product_cache=product_cache,
+        flash_sale_store=flash_sale_store,
         settings=settings,
     )
 
@@ -90,8 +104,15 @@ async def get_product_service(
 async def get_order_service(
     order_repo: Annotated[AsyncOrderRepositoryProtocol, Depends(get_order_repo)],
     product_cache: Annotated[ProductCacheProtocol, Depends(get_product_cache)],
+    flash_sale_store: Annotated[FlashSaleStoreProtocol, Depends(get_flash_sale_store)],
+    idempotency_store: Annotated[IdempotencyStoreProtocol, Depends(get_idempotency_store)],
 ) -> OrderService:
-    return OrderService(order_repo=order_repo, product_cache=product_cache)
+    return OrderService(
+        order_repo=order_repo,
+        product_cache=product_cache,
+        flash_sale_store=flash_sale_store,
+        idempotency_store=idempotency_store,
+    )
 
 
 def get_current_claims(

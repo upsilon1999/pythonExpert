@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**32 / 38 已完成（84.2%）**  
-> **最近更新**：2026-12-27（完成 `M06-L01` 交付，正式踏入 **M06 资深后端高并发架构篇**！攻克缓存穿透/200并发击穿降压99.5%/雪崩与双写一致性，并将旗舰项目 **P3** 推进至 **MS-2 v1.1.0**，全套 19 条测试 3.10s 全绿！）
+> **当前进度**：**33 / 38 已完成（86.8%）**  
+> **最近更新**：2026-12-27（完成 `M06-L02` 交付，攻克 Redis Watchdog 分布式锁、500 并发秒杀 Lua 原子预扣零超卖与全套接口幂等防重，并将旗舰项目 **P3** 推进至 **MS-2 v1.2.0**，全套 21 条测试 7.19s 全绿！）
 
 ---
 
@@ -63,12 +63,12 @@
 | **M05-L06** | 工业级测试体系：异步集成测试与事务回滚隔离 | ✅ 已完成 | `docs/M05_web_engineering/M05-L06_async_integration_testing_and_rollback.md` | `demos/M05/L06/async_integration_test/`、`projects/p3_flash_commerce/`（MS-1 v0.3.0 接入 PG Savepoint 集成测试） | `reviews/M05-L06_review.md` |
 | **M05-L07** | 项目 3 里程碑 1 整合：电商核心单体（MS-1）设计与代码评审 | ✅ 已完成 | `docs/M05_web_engineering/M05-L07_p3_ms1_ecommerce_monolith_and_review.md` | `demos/M05/L07/`、`projects/p3_flash_commerce/`（**MS-1 规范单体完整版 v1.0.0**） | `reviews/M05-L07_review.md` |
 
-## 阶段六（M06）：资深后端进阶——高并发、分布式、容器化与可观测性（1 / 7）
+## 阶段六（M06）：资深后端进阶——高并发、分布式、容器化与可观测性（2 / 7）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **M06-L01** | 高并发缓存架构：三大灾难（穿透/击穿/雪崩）与双写一致性 | ✅ 已完成 | `docs/M06_senior_backend/M06-L01_high_concurrency_cache_and_consistency.md` | `demos/M06/L01/`、`projects/p3_flash_commerce/`（**MS-2 v1.1.0 商品详情防击穿缓存改造**） | `reviews/M06-L01_review.md` |
-| **M06-L02** | 分布式锁、原子 Lua 脚本与接口幂等性设计 | ⬜ 未开始 | — | — | — |
+| **M06-L02** | 分布式锁、原子 Lua 脚本与接口幂等性设计 | ✅ 已完成 | `docs/M06_senior_backend/M06-L02_distributed_locks_lua_and_idempotency.md` | `demos/M06/L02/`、`projects/p3_flash_commerce/`（**MS-2 v1.2.0 Redis Lua 零超卖 + Idempotency-Key 幂等下单**） | `reviews/M06-L02_review.md` |
 | **M06-L03** | 系统自保与抗压验证：限流算法与 Locust 压测实战（+ P3 MS-2） | ⬜ 未开始 | — | — | — |
 | **M06-L04** | 异步任务与可靠事件驱动：Celery + RabbitMQ + Outbox（+ P3 MS-3） | ⬜ 未开始 | — | — | — |
 | **M06-L05** | 生产级容器化部署：多阶段 Dockerfile、Nginx 网关与 CI/CD | ⬜ 未开始 | — | — | — |
