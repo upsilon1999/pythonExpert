@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**28 / 38 已完成（73.7%）**  
-> **最近更新**：2026-12-27（完成 `M05-L04` 交付，攻克密码学慢哈希、JWT 防篡改、双 Token 吊销与 RBAC，并正式启动旗舰项目 **P3 `P3-flash-commerce` MS-1 用户与鉴权模块**！）
+> **当前进度**：**29 / 38 已完成（76.3%）**  
+> **最近更新**：2026-12-27（完成 `M05-L05` 交付，为旗舰项目 **P3 `P3-flash-commerce` MS-1 v0.2.0** 全面接入 RFC 7807 全局异常治理、纯 ASGI `Request-ID` 中间件与 JSON 结构化日志！）
 
 ---
 
@@ -51,7 +51,7 @@
 | **M04-L06** | 缓存设计模式与初步防坑（+ 启动 P2 短链存储原型） | ✅ 已完成 | `docs/M04_backend_infra/M04-L06_cache_aside_and_p2_prototype.md` | `demos/M04/L06/`、`projects/p2_url_shortener/`（v0.1.0 原型） | `reviews/M04-L06_review.md` |
 | **M04-L07** | 系统解耦与异步削峰：消息队列与 RabbitMQ 原理 | ✅ 已完成 | `docs/M04_backend_infra/M04-L07_message_queue_and_rabbitmq.md` | `demos/M04/L07/` | `reviews/M04-L07_review.md` |
 
-## 阶段五（M05）：现代 Python Web 工程化实战（4 / 7）
+## 阶段五（M05）：现代 Python Web 工程化实战（5 / 7）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -59,7 +59,7 @@
 | **M05-L02** | 企业级工程结构：分层架构与依赖注入（DI） | ✅ 已完成 | `docs/M05_web_engineering/M05-L02_layered_architecture_and_di.md` | `demos/M05/L02/layered_di_demo/` | `reviews/M05-L02_review.md` |
 | **M05-L03** | 异步数据持久层：SQLAlchemy 2.0 Async 与 Alembic 迁移（+ P2 最终版） | ✅ 已完成 | `docs/M05_web_engineering/M05-L03_sqlalchemy_async_alembic_and_p2.md` | `demos/M05/L03/async_orm_n_plus_1/`、`projects/p2_url_shortener/`（v1.0.0 最终版） | `reviews/M05-L03_review.md` |
 | **M05-L04** | 身份认证与权限控制：密码学基础、JWT 与 RBAC（+ 启动 P3 MS-1） | ✅ 已完成 | `docs/M05_web_engineering/M05-L04_auth_cryptography_jwt_and_rbac.md` | `demos/M05/L04/jwt_rbac_demo/`、`projects/p3_flash_commerce/`（MS-1 认证与 RBAC 起步版） | `reviews/M05-L04_review.md` |
-| **M05-L05** | 可维护性基石：统一响应、全局异常治理与结构化日志 | ⬜ 未开始 | — | — | — |
+| **M05-L05** | 可维护性基石：统一响应、全局异常治理与结构化日志 | ✅ 已完成 | `docs/M05_web_engineering/M05-L05_unified_errors_middleware_and_logging.md` | `demos/M05/L05/observability_middleware/`、`projects/p3_flash_commerce/`（MS-1 v0.2.0 接入全局异常与 JSON 日志） | `reviews/M05-L05_review.md` |
 | **M05-L06** | 工业级测试体系：异步集成测试与事务回滚隔离 | ⬜ 未开始 | — | — | — |
 | **M05-L07** | 项目 3 里程碑 1 整合：电商核心单体（MS-1）设计与代码评审 | ⬜ 未开始 | — | — | — |
 

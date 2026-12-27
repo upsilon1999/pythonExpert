@@ -1,22 +1,15 @@
-"""用户认证（注册/登录/刷新/注销）与 RBAC 演示守卫路由。"""
+"""用户认证（注册/登录/刷新/注销）与 RBAC 路由（接入全局异常治理后彻底告别重复 try/except！）。"""
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from flash_commerce.api.dependencies import (
     get_auth_service,
     get_current_claims,
     require_roles,
-)
-from flash_commerce.core.exceptions import (
-    DuplicateUserError,
-    InvalidCredentialsError,
-    InvalidTokenError,
-    TokenRevokedError,
-    UserNotFoundError,
 )
 from flash_commerce.core.security import TokenClaims
 from flash_commerce.models.user import UserRole
@@ -41,10 +34,7 @@ AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
     summary="注册普通买家账号（强密码校验 + 慢哈希存库）",
 )
 async def register(payload: UserRegisterRequest, service: AuthServiceDep) -> UserDTO:
-    try:
-        return await service.register(payload, role=UserRole.USER)
-    except DuplicateUserError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    return await service.register(payload, role=UserRole.USER)
 
 
 @router.post(
@@ -53,10 +43,7 @@ async def register(payload: UserRegisterRequest, service: AuthServiceDep) -> Use
     summary="登录并签发双 Token（短命 Access + 长命 Refresh）",
 )
 async def login(payload: UserLoginRequest, service: AuthServiceDep) -> TokenPairResponse:
-    try:
-        return await service.login(payload.username, payload.password)
-    except InvalidCredentialsError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+    return await service.login(payload.username, payload.password)
 
 
 @router.post(
@@ -65,10 +52,7 @@ async def login(payload: UserLoginRequest, service: AuthServiceDep) -> TokenPair
     summary="使用 Refresh Token 轮换新双 Token（旧 jti 自动进黑名单防重放）",
 )
 async def refresh_token(payload: RefreshTokenRequest, service: AuthServiceDep) -> TokenPairResponse:
-    try:
-        return await service.refresh(payload.refresh_token)
-    except (InvalidTokenError, TokenRevokedError, UserNotFoundError) as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+    return await service.refresh(payload.refresh_token)
 
 
 @router.post(
@@ -77,10 +61,7 @@ async def refresh_token(payload: RefreshTokenRequest, service: AuthServiceDep) -
     summary="注销登录（吊销当前 Refresh Token）",
 )
 async def logout(payload: RefreshTokenRequest, service: AuthServiceDep) -> dict[str, str]:
-    try:
-        await service.logout(payload.refresh_token)
-    except InvalidTokenError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+    await service.logout(payload.refresh_token)
     return {"message": "注销成功"}
 
 
@@ -93,10 +74,7 @@ async def get_me(
     claims: Annotated[TokenClaims, Depends(get_current_claims)],
     service: AuthServiceDep,
 ) -> UserDTO:
-    try:
-        return await service.get_profile(claims.user_id)
-    except UserNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    return await service.get_profile(claims.user_id)
 
 
 @router.get(
