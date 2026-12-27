@@ -1,11 +1,12 @@
 # ==============================================================================
-# 旗舰项目 3（P3-flash-commerce）基础设施与生产容器编排（MS-4 v3.1.0）
+# 旗舰项目 3（P3-flash-commerce）基础设施、生产容器与可观测性编排（MS-4 v3.2.0）
 # 路径：projects/p3_flash_commerce/docker-compose.yml
 #
 # 按 --profile 按需启停（节省 Windows 11 内存）：
 #   - 默认 profile        ：PostgreSQL 16 (15443) + Redis 7 (16393)
 #   - --profile mq        ：额外启动 RabbitMQ 3 (AMQP 5683 / Web UI 15683)
 #   - --profile prod      ：额外启动一次性数据库迁移 migrate + app-1 / app-2 双副本 + Nginx 网关 (18080)
+#   - --profile obs       ：额外启动 Prometheus (19090) + Grafana (13000) + Jaeger UI (16686 / OTLP 4318)
 # ==============================================================================
 
 name: pyexpert-p3-flash-commerce
@@ -74,7 +75,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: pyexpert-p3-flash-commerce:3.1.0
+    image: pyexpert-p3-flash-commerce:3.2.0
     container_name: p3_commerce_migrate
     profiles: ["prod"]
     command: ["alembic", "upgrade", "head"]
@@ -91,7 +92,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: pyexpert-p3-flash-commerce:3.1.0
+    image: pyexpert-p3-flash-commerce:3.2.0
     container_name: p3_commerce_app_1
     profiles: ["prod"]
     environment:
@@ -102,6 +103,10 @@ services:
       RABBITMQ_URL: "amqp://${RABBITMQ_USER:-commerce}:${RABBITMQ_PASSWORD:-commerce_dev_pass}@rabbitmq:5672//"
       CELERY_RESULT_BACKEND: "redis://redis:6379/1"
       JWT_SECRET_KEY: "${JWT_SECRET_KEY:-prod-demo-change-me-at-least-32-random-bytes-2026}"
+      OTEL_ENABLED: "${OTEL_ENABLED:-true}"
+      OTEL_SERVICE_NAME: "p3-flash-commerce"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318/v1/traces"
+      ENABLE_SLOW_TRACE_DEMO: "${ENABLE_SLOW_TRACE_DEMO:-false}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -115,7 +120,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: pyexpert-p3-flash-commerce:3.1.0
+    image: pyexpert-p3-flash-commerce:3.2.0
     container_name: p3_commerce_app_2
     profiles: ["prod"]
     environment:
@@ -126,6 +131,10 @@ services:
       RABBITMQ_URL: "amqp://${RABBITMQ_USER:-commerce}:${RABBITMQ_PASSWORD:-commerce_dev_pass}@rabbitmq:5672//"
       CELERY_RESULT_BACKEND: "redis://redis:6379/1"
       JWT_SECRET_KEY: "${JWT_SECRET_KEY:-prod-demo-change-me-at-least-32-random-bytes-2026}"
+      OTEL_ENABLED: "${OTEL_ENABLED:-true}"
+      OTEL_SERVICE_NAME: "p3-flash-commerce"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318/v1/traces"
+      ENABLE_SLOW_TRACE_DEMO: "${ENABLE_SLOW_TRACE_DEMO:-false}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -154,6 +163,42 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
+
+  # -------------------- MS-4 可观测性三大支柱（--profile obs）-------------------
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    container_name: p3_commerce_jaeger
+    profiles: ["obs"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686"
+      - "${JAEGER_OTLP_HTTP_PORT:-4318}:4318"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: p3_commerce_prometheus
+    profiles: ["obs"]
+    ports:
+      - "${PROMETHEUS_PORT:-19090}:9090"
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: p3_commerce_grafana
+    profiles: ["obs"]
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
+    ports:
+      - "${GRAFANA_PORT:-13000}:3000"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+      - jaeger
 
 volumes:
   p3_pgdata:

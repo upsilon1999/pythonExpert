@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 REQUEST_ID_CTX: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
+TRACE_ID_CTX: contextvars.ContextVar[str] = contextvars.ContextVar("trace_id", default="-")
+SPAN_ID_CTX: contextvars.ContextVar[str] = contextvars.ContextVar("span_id", default="-")
 
 try:
     import structlog as _structlog  # type: ignore[import-not-found]
@@ -18,16 +20,35 @@ except ImportError:
     _structlog = None
 
 
-def bind_request_id(request_id: str) -> contextvars.Token[str]:
-    token = REQUEST_ID_CTX.set(request_id)
+def bind_request_id(
+    request_id: str,
+    trace_id: str = "-",
+    span_id: str = "-",
+) -> tuple[contextvars.Token[str], contextvars.Token[str], contextvars.Token[str]]:
+    t_req = REQUEST_ID_CTX.set(request_id)
+    t_trace = TRACE_ID_CTX.set(trace_id)
+    t_span = SPAN_ID_CTX.set(span_id)
     if _structlog is not None:
         _structlog.contextvars.clear_contextvars()
-        _structlog.contextvars.bind_contextvars(request_id=request_id)
-    return token
+        _structlog.contextvars.bind_contextvars(
+            request_id=request_id,
+            trace_id=trace_id,
+            span_id=span_id,
+        )
+    return (t_req, t_trace, t_span)
 
 
-def reset_request_id(token: contextvars.Token[str]) -> None:
-    REQUEST_ID_CTX.reset(token)
+def reset_request_id(
+    tokens: tuple[contextvars.Token[str], contextvars.Token[str], contextvars.Token[str]]
+    | contextvars.Token[str],
+) -> None:
+    if isinstance(tokens, tuple):
+        t_req, t_trace, t_span = tokens
+        REQUEST_ID_CTX.reset(t_req)
+        TRACE_ID_CTX.reset(t_trace)
+        SPAN_ID_CTX.reset(t_span)
+    else:
+        REQUEST_ID_CTX.reset(tokens)
     if _structlog is not None:
         _structlog.contextvars.clear_contextvars()
 
@@ -64,11 +85,15 @@ class _StdlibJsonLogger:
 
     def _log(self, level: int, level_name: str, event: str, *, exc_info: bool = False, **fields: Any) -> None:
         req_id = fields.pop("request_id", None) or REQUEST_ID_CTX.get()
+        trace_id = fields.pop("trace_id", None) or TRACE_ID_CTX.get()
+        span_id = fields.pop("span_id", None) or SPAN_ID_CTX.get()
         payload: dict[str, Any] = {
             "timestamp": datetime.now(UTC).isoformat(),
             "level": level_name,
             "logger": self._logger.name,
             "request_id": req_id,
+            "trace_id": trace_id,
+            "span_id": span_id,
             "event": event,
             **fields,
         }

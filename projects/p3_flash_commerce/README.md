@@ -1,4 +1,4 @@
-# P3-flash-commerce（旗舰贯穿项目｜MS-4 生产容器化与 Nginx 网关演进版 v3.1.0）
+# P3-flash-commerce（旗舰贯穿项目｜MS-4 可观测性三大支柱演进版 v3.2.0）
 
 高并发秒杀与订单履约后端系统，贯穿 **M05-L04 ~ M06-L07** 按工业界真实演进路径分 4 个里程碑（MS-1 ~ MS-4）持续迭代：
 - **✅ MS-1（规范单体完整版 v1.0.0 · `M05-L04 ~ M05-L07`）**：
@@ -16,7 +16,8 @@
   - Celery 5 生产调优（`acks_late=True`、`prefetch=1`、指数退避重试）+ RabbitMQ DLX 死信延迟队列实现 **15 分钟超时未支付自动关单并双回补 PG/Redis 库存**！
 - **🚧 MS-4（生产容器化与可观测性 · `M06-L05 ~ M06-L07`）**：
   - ✅ **`M06-L05`（v3.1.0）**：多阶段构建安全 `Dockerfile`（非 root `appuser` + Gunicorn 多 Worker + `/healthz` & `/readyz` 探针）+ `deploy/nginx.conf` 双副本负载均衡与 Gzip 网关（`--profile prod`，唯一入口 `http://127.0.0.1:18080`）+ `.github/workflows/ci.yml` 全自动 CI 流水线！
-  - ⬜ `M06-L06 ~ M06-L07`：Prometheus/Grafana/OpenTelemetry/Jaeger 可观测性与 OWASP 安全加固。
+  - ✅ **`M06-L06`（v3.2.0）**：Prometheus 黄金信号（`/metrics`，支持 Gunicorn 多 Worker 聚合与防高基数）+ Grafana 自动预置看板（`http://127.0.0.1:13000`）+ OpenTelemetry/Jaeger 全链路追踪（`http://127.0.0.1:16686`，`FastAPI -> Redis -> PostgreSQL` 自动埋点与 `trace_id` 日志联动）！
+  - ⬜ `M06-L07`：性能剖析火焰图、内存排障与 OWASP 安全加固（MS-4 毕业收官）。
 
 ## 快速上手（Windows 11 PowerShell）
 
@@ -31,11 +32,14 @@ alembic upgrade head
 alembic check
 pytest -v
 
-# 模式 B：生产容器化双副本 + Nginx 网关一键启动（唯一入口 http://127.0.0.1:18080）
-docker compose --profile prod up -d --build --wait
-Invoke-RestMethod http://127.0.0.1:18080/healthz
-Invoke-RestMethod http://127.0.0.1:18080/readyz
+# 模式 B：生产容器化双副本 + Nginx 网关 + Prometheus/Grafana/Jaeger 全套可观测性一键启动
+$env:ENABLE_SLOW_TRACE_DEMO = "true"   # 可选：仅本地演练慢查询瀑布图时开启
+docker compose --profile prod --profile obs up -d --build --wait
+#   - P3 唯一网关入口：http://127.0.0.1:18080/docs
+#   - Prometheus UI  ：http://127.0.0.1:19090
+#   - Grafana 看板   ：http://127.0.0.1:13000 (admin / admin，已自动导入 P3 Four Golden Signals！)
+#   - Jaeger 链路 UI ：http://127.0.0.1:16686
 
-# 学完后清理全部容器（连同 profile）
-docker compose --profile prod --profile mq down -v
+# 学完后清理全部容器（带齐全部 profile）
+docker compose --profile prod --profile obs --profile mq down -v
 ```

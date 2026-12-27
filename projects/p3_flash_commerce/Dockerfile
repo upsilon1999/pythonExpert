@@ -37,11 +37,14 @@ FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PATH="/opt/venv/bin:$PATH"
+    PATH="/opt/venv/bin:$PATH" \
+    PROMETHEUS_MULTIPROC_DIR="/tmp/prom_multiproc"
 
-# 1. 创建固定 UID/GID 的非特权系统账号（符合 CIS Docker Benchmark 安全基线）
+# 1. 创建固定 UID/GID 的非特权系统账号与 Prometheus 多进程指标共享目录
 RUN groupadd --system --gid 10001 appgroup \
-    && useradd --system --uid 10001 --gid appgroup --no-create-home appuser
+    && useradd --system --uid 10001 --gid appgroup --no-create-home appuser \
+    && mkdir -p /tmp/prom_multiproc \
+    && chown -R appuser:appgroup /tmp/prom_multiproc
 
 WORKDIR /app
 

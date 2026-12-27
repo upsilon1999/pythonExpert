@@ -2,8 +2,8 @@
 
 > **权威总纲**：[`MASTER_PLAN.md`](./MASTER_PLAN.md)  
 > **总单元数**：38 单元（M01 ~ M06）  
-> **当前进度**：**36 / 38 已完成（94.7%）**  
-> **最近更新**：2026-12-27（完成 `M06-L05` 交付，**正式开启旗舰项目 P3 Milestone 4 生产容器化与网关篇 v3.1.0！** 落地多阶段安全 `Dockerfile` 镜像瘦身 85.1% + 非 root `appuser` + Gunicorn 多 Worker + `/healthz` & `/readyz` 探针 + Nginx 双副本负载均衡与无感故障转移 + GitHub Actions 三道门禁 CI，全套 29 条测试 9.42s 全绿！）
+> **当前进度**：**37 / 38 已完成（97.4%）**  
+> **最近更新**：2026-12-27（完成 `M06-L06` 交付，**推进旗舰项目 P3 Milestone 4 可观测性三大支柱演进版 v3.2.0！** 落地 Prometheus 四大黄金信号与 Gunicorn 多 Worker 指标聚合、防高基数校验、Grafana 全自动 Provisioning 看板、OpenTelemetry/Jaeger 跨 `FastAPI -> Redis -> PostgreSQL` 全链路瀑布图与 JSON 日志 `trace_id` 联动，全套 31 条测试 9.53s 全绿！）
 
 ---
 
@@ -63,7 +63,7 @@
 | **M05-L06** | 工业级测试体系：异步集成测试与事务回滚隔离 | ✅ 已完成 | `docs/M05_web_engineering/M05-L06_async_integration_testing_and_rollback.md` | `demos/M05/L06/async_integration_test/`、`projects/p3_flash_commerce/`（MS-1 v0.3.0 接入 PG Savepoint 集成测试） | `reviews/M05-L06_review.md` |
 | **M05-L07** | 项目 3 里程碑 1 整合：电商核心单体（MS-1）设计与代码评审 | ✅ 已完成 | `docs/M05_web_engineering/M05-L07_p3_ms1_ecommerce_monolith_and_review.md` | `demos/M05/L07/`、`projects/p3_flash_commerce/`（**MS-1 规范单体完整版 v1.0.0**） | `reviews/M05-L07_review.md` |
 
-## 阶段六（M06）：资深后端进阶——高并发、分布式、容器化与可观测性（5 / 7）
+## 阶段六（M06）：资深后端进阶——高并发、分布式、容器化与可观测性（6 / 7）
 
 | 单元编号 | 单元主题 | 状态 | 教学文档 | 配套 Demo / 项目 | 审查档案 |
 | :--- | :--- | :---: | :--- | :--- | :--- |
@@ -72,5 +72,5 @@
 | **M06-L03** | 系统自保与抗压验证：限流算法与 Locust 压测实战（+ P3 MS-2） | ✅ 已完成 | `docs/M06_senior_backend/M06-L03_rate_limiting_resilience_and_locust.md` | `demos/M06/L03/`、`projects/p3_flash_commerce/`（**MS-2 高并发防超卖完整版 v2.0.0 + Locust 压测**） | `reviews/M06-L03_review.md` |
 | **M06-L04** | 异步任务与可靠事件驱动：Celery + RabbitMQ + Outbox（+ P3 MS-3） | ✅ 已完成 | `docs/M06_senior_backend/M06-L04_celery_rabbitmq_and_outbox.md` | `demos/M06/L04/outbox_pattern_demo/`、`projects/p3_flash_commerce/`（**MS-3 事件驱动与可靠异步完整版 v3.0.0**） | `reviews/M06-L04_review.md` |
 | **M06-L05** | 生产级容器化部署：多阶段 Dockerfile、Nginx 网关与 CI/CD | ✅ 已完成 | `docs/M06_senior_backend/M06-L05_docker_multistage_nginx_and_cicd.md` | `demos/M06/L05/`、`projects/p3_flash_commerce/`（**MS-4 容器化与 Nginx 网关版 v3.1.0**）、`.github/workflows/ci.yml` | `reviews/M06-L05_review.md` |
-| **M06-L06** | 生产级可观测性三大支柱：Metrics、Logs 与 Tracing | ⬜ 未开始 | — | — | — |
+| **M06-L06** | 生产级可观测性三大支柱：Metrics、Logs 与 Tracing | ✅ 已完成 | `docs/M06_senior_backend/M06-L06_observability_metrics_logs_and_tracing.md` | `demos/M06/L06/`、`projects/p3_flash_commerce/`（**MS-4 可观测性三大支柱版 v3.2.0 · `--profile obs`**） | `reviews/M06-L06_review.md` |
 | **M06-L07** | 资深后端终极素养：性能剖析、内存排障与 OWASP 安全加固（+ P3 MS-4） | ⬜ 未开始 | — | — | — |

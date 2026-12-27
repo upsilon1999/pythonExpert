@@ -1,0 +1,21 @@
+# ==============================================================================
+# Grafana 自动数据源预置（启动即自动接入 Prometheus + Jaeger，零手动点击配置！）
+# 路径：projects/p3_flash_commerce/deploy/grafana/provisioning/datasources/datasources.yml
+# ==============================================================================
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: p3-prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+
+  - name: Jaeger
+    type: jaeger
+    uid: p3-jaeger
+    access: proxy
+    url: http://jaeger:16686
+    editable: true

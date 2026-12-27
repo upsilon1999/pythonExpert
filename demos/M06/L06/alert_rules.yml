@@ -1,0 +1,33 @@
+# ==============================================================================
+# M06-L06 实验室 Prometheus 告警规则（基于黄金信号症状，防告警疲劳）
+# 路径：demos/M06/L06/alert_rules.yml
+# ==============================================================================
+groups:
+  - name: lab_golden_signals_alerts
+    rules:
+      - alert: LabHighP99Latency
+        expr: >-
+          histogram_quantile(
+            0.99,
+            sum by (le, route) (rate(lab_http_request_duration_seconds_bucket[1m]))
+          ) > 0.25
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "接口 {{ $labels.route }} 的 P99 延迟超过 250ms"
+          description: "请立刻结合 Jaeger 链路瀑布图排查慢查询或下游瓶颈。"
+
+      - alert: LabHigh5xxErrorRate
+        expr: >-
+          (
+            sum(rate(lab_http_requests_total{status_code=~"5.."}[1m]))
+            /
+            clamp_min(sum(rate(lab_http_requests_total[1m])), 0.001)
+          ) > 0.05
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "5xx 服务端错误率超过 5%"
+          description: "请先通过响应头 X-Trace-ID 检索结构化日志与 Jaeger 异常 Span。"

@@ -1,0 +1,57 @@
+# ==============================================================================
+# M06-L06 L3 可观测性全景实验室（App + Prometheus + Jaeger + Grafana）
+# 路径：demos/M06/L06/docker-compose.yml
+# 端口规划（与 P3 严格错开，零冲突）：
+#   - 实验室 FastAPI  ：http://127.0.0.1:18086（/metrics, /api/items/{id}）
+#   - Prometheus UI   ：http://127.0.0.1:19096
+#   - Jaeger 链路 UI  ：http://127.0.0.1:16687
+#   - Grafana 看板 UI ：http://127.0.0.1:13006（admin / admin）
+# ==============================================================================
+
+name: pyexpert-m06-l06-obs-lab
+
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    container_name: m06_l06_jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16687:16686"
+
+  obs-lab-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pyexpert-m06-l06-obs-lab:1.0.0
+    container_name: m06_l06_obs_app
+    environment:
+      OTEL_SERVICE_NAME: "m06-l06-obs-lab"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318/v1/traces"
+    ports:
+      - "18086:8000"
+    depends_on:
+      - jaeger
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: m06_l06_prometheus
+    ports:
+      - "19096:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    depends_on:
+      obs-lab-app:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: m06_l06_grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: "admin"
+      GF_SECURITY_ADMIN_PASSWORD: "admin"
+    ports:
+      - "13006:3000"
+    depends_on:
+      - prometheus

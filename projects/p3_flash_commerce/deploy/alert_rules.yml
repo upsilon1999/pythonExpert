@@ -1,0 +1,59 @@
+# ==============================================================================
+# P3-flash-commerce 黄金信号生产告警规则（基于用户可感知症状，严防告警疲劳）
+# 路径：projects/p3_flash_commerce/deploy/alert_rules.yml
+# ==============================================================================
+groups:
+  - name: p3_golden_signals
+    rules:
+      # 1. 症状告警（Latency）：核心接口 P99 延迟持续 1 分钟超过 250ms
+      - alert: P3HighP99Latency
+        expr: >-
+          histogram_quantile(
+            0.99,
+            sum by (le, route) (rate(p3_http_request_duration_seconds_bucket[2m]))
+          ) > 0.25
+        for: 1m
+        labels:
+          severity: warning
+          service: p3-flash-commerce
+        annotations:
+          summary: "P3 接口 {{ $labels.route }} P99 延迟超过 250ms"
+          description: "请打开 Jaeger UI 按高耗时 Span 定位 Redis/PostgreSQL 慢查询真凶。"
+
+      # 2. 症状告警（Errors）：5xx 服务端错误率持续 1 分钟超过 1%
+      - alert: P3High5xxErrorRate
+        expr: >-
+          (
+            sum(rate(p3_http_requests_total{status_code=~"5.."}[2m]))
+            /
+            clamp_min(sum(rate(p3_http_requests_total[2m])), 0.001)
+          ) > 0.01
+        for: 1m
+        labels:
+          severity: critical
+          service: p3-flash-commerce
+        annotations:
+          summary: "P3 服务端 5xx 错误率超过 1%"
+          description: "请通过结构化日志中的 trace_id 与 request_id 立刻排查异常堆栈。"
+
+      # 3. 存活告警（Availability）：任意 P3 后端副本失联超过 30 秒
+      - alert: P3InstanceDown
+        expr: up{job="p3_flash_commerce_api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: p3-flash-commerce
+        annotations:
+          summary: "P3 后端实例 {{ $labels.instance }} 失联宕机"
+          description: "Prometheus 连续 30 秒无法抓取该实例 /metrics，请检查容器状态与日志。"
+
+      # 4. 饱和度告警（Saturation）：单实例在途并发请求数持续逼近阈值
+      - alert: P3HighInFlightSaturation
+        expr: sum by (instance) (p3_http_requests_in_flight) > 200
+        for: 1m
+        labels:
+          severity: warning
+          service: p3-flash-commerce
+        annotations:
+          summary: "P3 实例 {{ $labels.instance }} 在途请求数超过 200"
+          description: "系统接近饱和度上限，请关注连接池排队与自动扩容/限流策略。"

@@ -56,6 +56,14 @@ class Settings(BaseSettings):
     celery_result_backend: str = "redis://127.0.0.1:16393/1"
     order_payment_timeout_sec: int = Field(default=900, ge=1, le=86400)
 
+    # MS-4 可观测性三大支柱配置（Prometheus Metrics + OpenTelemetry/Jaeger Tracing）
+    metrics_enabled: bool = True
+    otel_enabled: bool = False
+    otel_service_name: str = "p3-flash-commerce"
+    otel_exporter_otlp_endpoint: str = "http://127.0.0.1:4318/v1/traces"
+    # 慢查询链路演示开关：默认严格关闭，仅在本地 --profile obs 排障演练时显式开启
+    enable_slow_trace_demo: bool = False
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

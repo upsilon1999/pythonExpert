@@ -1,12 +1,12 @@
-"""P3-flash-commerce 旗舰项目 FastAPI 应用装配入口（MS-4 生产容器化与网关版 v3.1.0）。
+"""P3-flash-commerce 旗舰项目 FastAPI 应用装配入口（MS-4 可观测性三大支柱演进版 v3.2.0）。
 
 本地开发启动命令（Windows 11 PowerShell，在 projects/p3_flash_commerce 下执行）：
     1. docker compose up -d --wait
     2. alembic upgrade head
     3. uvicorn flash_commerce.main:app --app-dir src --reload --host 127.0.0.1 --port 8000
 
-生产容器化双副本 + Nginx 网关一键启动：
-    docker compose --profile prod up -d --build --wait
+生产容器化 + 全套可观测性栈（Nginx + Prometheus + Grafana + Jaeger）一键启动：
+    docker compose --profile prod --profile obs up -d --build --wait
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import redis.asyncio as aioredis
-from fastapi import FastAPI, Request, Response, status
+from fastapi import FastAPI, HTTPException, Query, Request, Response, status
 from sqlalchemy import text
 
 from flash_commerce.api.routers import auth as auth_router
@@ -28,14 +28,24 @@ from flash_commerce.api.routers import products as products_router
 from flash_commerce.core.config import get_settings
 from flash_commerce.core.db import create_async_db_engine, create_session_factory
 from flash_commerce.core.error_handlers import register_exception_handlers
-from flash_commerce.core.logging import configure_logging
+from flash_commerce.core.logging import configure_logging, get_logger
 from flash_commerce.core.middleware import RequestContextMiddleware
+from flash_commerce.core.observability import (
+    configure_tracing,
+    get_current_trace_ids,
+    instrument_sqlalchemy_engine,
+    render_prometheus_metrics,
+    start_span,
+)
+
+obs_log = get_logger("flash_commerce.observability")
 
 
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     engine = create_async_db_engine(settings)
+    instrument_sqlalchemy_engine(settings, engine)
     application.state.engine = engine
     application.state.session_factory = create_session_factory(engine)
     application.state.redis_client = aioredis.from_url(
@@ -56,18 +66,21 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title=settings.app_name,
         description=(
-            "P3 旗舰电商系统 MS-4 生产容器化与网关演进版 v3.1.0："
-            "MS-1~MS-3 全能力 + 多阶段安全 Dockerfile + Gunicorn 多 Worker + /healthz & /readyz 生产探针 + Nginx 双副本负载均衡。"
+            "P3 旗舰电商系统 MS-4 可观测性三大支柱演进版 v3.2.0："
+            "容器化双副本 Nginx 网关 + Prometheus 黄金信号 (/metrics) + Grafana 自动大盘 + OpenTelemetry/Jaeger 全链路追踪。"
         ),
-        version="3.1.0",
+        version="3.2.0",
         lifespan=lifespan,
     )
+    # 重要：先注册 RequestContextMiddleware，再挂载 OpenTelemetry（ASGI 中间件后装先执行），
+    # 确保 OTel 在最外层先创建 Root Span，使每一条结构化访问日志都能自动带上真实的 trace_id/span_id！
     application.add_middleware(RequestContextMiddleware)
+    configure_tracing(settings, application)
     register_exception_handlers(application)
 
     @application.get("/health", tags=["系统探针"], summary="基础健康检查（向后兼容）")
     async def health() -> dict[str, str]:
-        return {"status": "ok", "service": "p3-flash-commerce", "milestone": "MS-4-v3.1.0"}
+        return {"status": "ok", "service": "p3-flash-commerce", "milestone": "MS-4-v3.2.0"}
 
     @application.get("/healthz", tags=["系统探针"], summary="存活探针（Liveness Probe）")
     async def healthz() -> dict[str, Any]:
@@ -122,6 +135,50 @@ def create_app() -> FastAPI:
             "service": "p3-flash-commerce",
             "instance": os.getenv("INSTANCE_NAME", socket.gethostname()),
             "checks": checks,
+        }
+
+    @application.get("/metrics", tags=["可观测性"], include_in_schema=False)
+    async def prometheus_metrics() -> Response:
+        """暴露 Prometheus 指标抓取端点（覆盖四大黄金信号，自动支持 Gunicorn 多 Worker 聚合）。"""
+        payload, content_type = render_prometheus_metrics()
+        return Response(content=payload, media_type=content_type)
+
+    @application.get("/api/v1/_debug/slow-trace", tags=["可观测性"], summary="慢查询链路演练探针（默认关闭）")
+    async def debug_slow_trace(
+        request: Request,
+        delay_ms: int = Query(default=300, ge=0, le=3000),
+    ) -> dict[str, Any]:
+        """受环境守卫保护的排障演练端点：真实串联 FastAPI -> Redis -> PostgreSQL(pg_sleep) 生成 Jaeger 瀑布图。"""
+        if not get_settings().enable_slow_trace_demo:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Slow trace demo is disabled")
+
+        redis_status = "skipped"
+        redis_client = getattr(request.app.state, "redis_client", None)
+        with start_span("p3.cache.lookup_hot_sku", {"cache.key": "p3:obs:probe"}):
+            if redis_client is not None:
+                await redis_client.get("p3:obs:probe")
+                redis_status = "ok"
+
+        pg_status = "skipped"
+        engine = getattr(request.app.state, "engine", None)
+        with start_span("p3.db.injected_slow_query", {"db.delay_ms": delay_ms}):
+            if engine is not None:
+                async with engine.connect() as conn:
+                    await conn.execute(text("SELECT pg_sleep(:sec)"), {"sec": delay_ms / 1000.0})
+                pg_status = "ok"
+            elif delay_ms > 0:
+                await asyncio.sleep(delay_ms / 1000.0)
+                pg_status = "simulated"
+
+        trace_id, _ = get_current_trace_ids()
+        obs_log.warning("obs.slow_trace_demo.executed", delay_ms=delay_ms, redis=redis_status, pg=pg_status)
+        return {
+            "status": "ok",
+            "injected_delay_ms": delay_ms,
+            "redis": redis_status,
+            "postgres": pg_status,
+            "trace_id": trace_id,
+            "instance": os.getenv("INSTANCE_NAME", socket.gethostname()),
         }
 
     application.include_router(auth_router.router)
