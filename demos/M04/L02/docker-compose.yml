@@ -1,0 +1,52 @@
+# ==============================================================================
+# M04-L02 配套基础设施：PostgreSQL 16 + Adminer（轻量 Web 数据库可视化面板）
+# 路径：demos/M04/L02/docker-compose.yml
+#
+# 端口规划（避免与本机已装 PG 或 env/docker-compose.base.yml 的 5432 冲突）：
+#   - PostgreSQL 16：宿主机 15432 -> 容器 5432
+#   - Adminer WebUI：宿主机 18080 -> 容器 8080（浏览器打开 http://127.0.0.1:18080）
+#
+# 使用方式（Windows 11 PowerShell，在工作区根目录 e:\workspace\pythonExpert 下执行）：
+#   1. 一键启动：docker compose -f .\demos\M04\L02\docker-compose.yml up -d
+#   2. 查看状态：docker compose -f .\demos\M04\L02\docker-compose.yml ps
+#   3. 执行 SQL：Get-Content .\demos\M04\L02\schema_and_queries.sql -Raw | docker compose -f .\demos\M04\L02\docker-compose.yml exec -T postgres psql -U pyexpert -d shop_lab
+#   4. 停止销毁：docker compose -f .\demos\M04\L02\docker-compose.yml down
+#   5. 彻底清卷：docker compose -f .\demos\M04\L02\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m04-l02
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: m04_l02_postgres
+    ports:
+      - "${PG_PORT:-15432}:5432"
+    environment:
+      POSTGRES_USER: "${PG_USER:-pyexpert}"
+      POSTGRES_PASSWORD: "${PG_PASSWORD:-pyexpert_dev_pass}"
+      POSTGRES_DB: "${PG_DB:-shop_lab}"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - m04_l02_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-pyexpert} -d ${PG_DB:-shop_lab}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  adminer:
+    image: adminer:4
+    container_name: m04_l02_adminer
+    ports:
+      - "${ADMINER_PORT:-18080}:8080"
+    environment:
+      # 打开浏览器登录页时，自动预填数据库主机名为同网络内的 postgres 服务名
+      ADMINER_DEFAULT_SERVER: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  m04_l02_pgdata:
+    name: pyexpert_m04_l02_pgdata
