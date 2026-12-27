@@ -1,5 +1,5 @@
 # ==============================================================================
-# 旗舰项目 3（P3-flash-commerce）基础设施、生产容器与可观测性编排（MS-4 v3.2.0）
+# 旗舰项目 3（P3-flash-commerce）基础设施、生产容器与可观测性编排（MS-4 毕业完整版 v4.0.0）
 # 路径：projects/p3_flash_commerce/docker-compose.yml
 #
 # 按 --profile 按需启停（节省 Windows 11 内存）：
@@ -75,7 +75,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: pyexpert-p3-flash-commerce:3.2.0
+    image: pyexpert-p3-flash-commerce:4.0.0
     container_name: p3_commerce_migrate
     profiles: ["prod"]
     command: ["alembic", "upgrade", "head"]
@@ -83,6 +83,7 @@ services:
       APP_ENV: "production"
       DATABASE_URL: "postgresql+asyncpg://${PG_USER:-commerce}:${PG_PASSWORD:-commerce_dev_pass}@postgres:5432/${PG_DB:-commerce_db}"
       REDIS_URL: "redis://redis:6379/0"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:-p3-compose-runtime-demo-jwt-key-f8a3c9e1b7d42026}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -92,7 +93,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: pyexpert-p3-flash-commerce:3.2.0
+    image: pyexpert-p3-flash-commerce:4.0.0
     container_name: p3_commerce_app_1
     profiles: ["prod"]
     environment:
@@ -102,7 +103,7 @@ services:
       REDIS_URL: "redis://redis:6379/0"
       RABBITMQ_URL: "amqp://${RABBITMQ_USER:-commerce}:${RABBITMQ_PASSWORD:-commerce_dev_pass}@rabbitmq:5672//"
       CELERY_RESULT_BACKEND: "redis://redis:6379/1"
-      JWT_SECRET_KEY: "${JWT_SECRET_KEY:-prod-demo-change-me-at-least-32-random-bytes-2026}"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:-p3-compose-runtime-demo-jwt-key-f8a3c9e1b7d42026}"
       OTEL_ENABLED: "${OTEL_ENABLED:-true}"
       OTEL_SERVICE_NAME: "p3-flash-commerce"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318/v1/traces"
@@ -120,7 +121,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: pyexpert-p3-flash-commerce:3.2.0
+    image: pyexpert-p3-flash-commerce:4.0.0
     container_name: p3_commerce_app_2
     profiles: ["prod"]
     environment:
@@ -130,7 +131,7 @@ services:
       REDIS_URL: "redis://redis:6379/0"
       RABBITMQ_URL: "amqp://${RABBITMQ_USER:-commerce}:${RABBITMQ_PASSWORD:-commerce_dev_pass}@rabbitmq:5672//"
       CELERY_RESULT_BACKEND: "redis://redis:6379/1"
-      JWT_SECRET_KEY: "${JWT_SECRET_KEY:-prod-demo-change-me-at-least-32-random-bytes-2026}"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:-p3-compose-runtime-demo-jwt-key-f8a3c9e1b7d42026}"
       OTEL_ENABLED: "${OTEL_ENABLED:-true}"
       OTEL_SERVICE_NAME: "p3-flash-commerce"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318/v1/traces"

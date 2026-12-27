@@ -1,23 +1,23 @@
-# P3-flash-commerce（旗舰贯穿项目｜MS-4 可观测性三大支柱演进版 v3.2.0）
+# P3-flash-commerce（旗舰贯穿项目｜MS-4 完整毕业交付版 v4.0.0 🎉）
 
-高并发秒杀与订单履约后端系统，贯穿 **M05-L04 ~ M06-L07** 按工业界真实演进路径分 4 个里程碑（MS-1 ~ MS-4）持续迭代：
+高并发秒杀与订单履约后端系统，贯穿 **M05-L04 ~ M06-L07** 按工业界真实演进路径完整交付全部 **4 个里程碑（MS-1 ~ MS-4）**：
 - **✅ MS-1（规范单体完整版 v1.0.0 · `M05-L04 ~ M05-L07`）**：
   - 用户认证、Argon2id/PBKDF2 慢哈希、双 Token 轮换与 Redis 黑名单吊销、RBAC 三级角色守卫（`M05-L04`）；
   - 全局 RFC 7807 错误契约、`X-Request-ID` 追踪中间件与 `structlog` JSON 日志（`M05-L05`）；
   - 真实 PostgreSQL 16 外层事务 + Savepoint 自动回滚异步集成测试体系（`M05-L06`）；
-  - 商品与库存管理、Keyset 不透明游标分页、按主键升序锁库存原子下单、有限状态机（FSM）履约与水平越权（IDOR）防御（`M05-L07` 收官交付！）。
+  - 商品与库存管理、Keyset 不透明游标分页、按主键升序锁库存原子下单、有限状态机（FSM）履约与水平越权（IDOR）防御（`M05-L07`）。
 - **✅ MS-2（高并发防超卖完整版 v2.0.0 · `M06-L01 ~ M06-L03`）**：
   - 商品详情 Redis 7 防穿透/防击穿/防雪崩与双写失效一致性（`M06-L01`）；
   - 秒杀库存预热 + Redis Lua 原子预扣零超卖 + 一人一单防刷 + `Idempotency-Key` 幂等防重（`M06-L02`）；
-  - Redis + Lua 分布式令牌桶限流（HTTP `429 Too Many Requests` + `Retry-After`）+ Locust 压测脚本与 MS-1 vs MS-2 自动化并发压测对比器（`M06-L03` 收官交付！）；
+  - Redis + Lua 分布式令牌桶限流（HTTP `429 Too Many Requests` + `Retry-After`）+ Locust 压测脚本与 MS-1 vs MS-2 自动化并发压测对比器（`M06-L03`）；
 - **✅ MS-3（异步削峰与事件驱动完整版 v3.0.0 · `M06-L04`）**：
   - `docker-compose.yml` 新增 `--profile mq` 按需编排 RabbitMQ 3（AMQP `5683` / UI `15683`）；
   - Alembic `0003` 新增 `outbox_events` 事务发件箱表，下单同事务原子落盘事件 + `FOR UPDATE SKIP LOCKED` Outbox Relay 断网自愈补发；
   - Celery 5 生产调优（`acks_late=True`、`prefetch=1`、指数退避重试）+ RabbitMQ DLX 死信延迟队列实现 **15 分钟超时未支付自动关单并双回补 PG/Redis 库存**！
-- **🚧 MS-4（生产容器化与可观测性 · `M06-L05 ~ M06-L07`）**：
-  - ✅ **`M06-L05`（v3.1.0）**：多阶段构建安全 `Dockerfile`（非 root `appuser` + Gunicorn 多 Worker + `/healthz` & `/readyz` 探针）+ `deploy/nginx.conf` 双副本负载均衡与 Gzip 网关（`--profile prod`，唯一入口 `http://127.0.0.1:18080`）+ `.github/workflows/ci.yml` 全自动 CI 流水线！
-  - ✅ **`M06-L06`（v3.2.0）**：Prometheus 黄金信号（`/metrics`，支持 Gunicorn 多 Worker 聚合与防高基数）+ Grafana 自动预置看板（`http://127.0.0.1:13000`）+ OpenTelemetry/Jaeger 全链路追踪（`http://127.0.0.1:16686`，`FastAPI -> Redis -> PostgreSQL` 自动埋点与 `trace_id` 日志联动）！
-  - ⬜ `M06-L07`：性能剖析火焰图、内存排障与 OWASP 安全加固（MS-4 毕业收官）。
+- **✅ MS-4（生产容器化、可观测性与安全加固毕业完整版 v4.0.0 · `M06-L05 ~ M06-L07`）**：
+  - 多阶段构建安全 `Dockerfile`（非 root `appuser` + Gunicorn 多 Worker + `/healthz` & `/readyz` 探针）+ `deploy/nginx.conf` 双副本负载均衡/Gzip/公网屏蔽 `/metrics` + `.github/workflows/ci.yml` 全自动 CI 流水线（`M06-L05`）；
+  - Prometheus 四大黄金信号（支持多 Worker 聚合与防高基数）+ Grafana 自动预置看板（`:13000`）+ OpenTelemetry/Jaeger 跨 `FastAPI -> Redis -> PostgreSQL` 全链路瀑布图与 JSON 日志 `trace_id` 联动（`M06-L06`）；
+  - **OWASP API Top 10（2023）全项目安全基线加固**：安全响应头、精确白名单 CORS、生产弱 JWT 密钥启动熔断、SSRF 外链网段校验器、IDOR 水平越权回归测试与完整审计清单（`M06-L07` 毕业收官！）。
 
 ## 快速上手（Windows 11 PowerShell）
 

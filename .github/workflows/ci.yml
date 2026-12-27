@@ -159,6 +159,7 @@ jobs:
           docker run -d --name p3-ci-smoke -p 18089:8000 \
             -e APP_ENV=production \
             -e INSTANCE_NAME=ci-smoke-node \
+            -e JWT_SECRET_KEY="ci-ephemeral-smoke-secret-key-9f8e7d6c5b4a321098765432" \
             pyexpert-p3-flash-commerce:ci
           trap "docker logs p3-ci-smoke; docker rm -f p3-ci-smoke" EXIT
           for i in $(seq 1 15); do

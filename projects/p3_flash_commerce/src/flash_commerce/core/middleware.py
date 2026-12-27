@@ -67,6 +67,19 @@ class RequestContextMiddleware:
                 effective_trace = cur_trace_id if cur_trace_id != "-" else trace_id
                 if effective_trace != "-" and not any(k.lower() == b"x-trace-id" for k, _ in resp_headers):
                     resp_headers.append((b"x-trace-id", effective_trace.encode("latin-1")))
+                # MS-4 OWASP API8 安全响应头加固（防 MIME 嗅探、点击劫持与敏感鉴权响应缓存）
+                existing_keys = {k.lower() for k, _ in resp_headers}
+                security_defaults: list[tuple[bytes, bytes]] = [
+                    (b"x-content-type-options", b"nosniff"),
+                    (b"x-frame-options", b"DENY"),
+                    (b"referrer-policy", b"strict-origin-when-cross-origin"),
+                    (b"permissions-policy", b"geolocation=(), microphone=(), camera=()"),
+                ]
+                if path.startswith("/api/v1/auth/"):
+                    security_defaults.append((b"cache-control", b"no-store"))
+                for hdr_k, hdr_v in security_defaults:
+                    if hdr_k not in existing_keys:
+                        resp_headers.append((hdr_k, hdr_v))
                 message = {**message, "headers": resp_headers}
             await send(message)
 

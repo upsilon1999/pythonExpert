@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p3-flash-commerce"
-version = "3.2.0"
-description = "P3 旗舰贯穿项目：高并发秒杀与订单履约后端系统（MS-4 可观测性三大支柱：Prometheus + Grafana + OpenTelemetry/Jaeger）"
+version = "4.0.0"
+description = "P3 旗舰贯穿项目：高并发秒杀与订单履约后端系统（MS-4 完整毕业交付版：容器化 + Nginx + 可观测性 + OWASP 安全加固）"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []

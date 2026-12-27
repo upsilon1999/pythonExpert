@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -63,6 +63,28 @@ class Settings(BaseSettings):
     otel_exporter_otlp_endpoint: str = "http://127.0.0.1:4318/v1/traces"
     # 慢查询链路演示开关：默认严格关闭，仅在本地 --profile obs 排障演练时显式开启
     enable_slow_trace_demo: bool = False
+
+    # MS-4 OWASP 安全加固配置（v4.0.0 毕业完整版）
+    cors_allow_origins: list[str] = Field(
+        default_factory=lambda: ["http://127.0.0.1:3000", "http://localhost:3000"]
+    )
+    security_headers_enabled: bool = True
+    docs_enabled: bool = True
+
+    @model_validator(mode="after")
+    def _enforce_production_security_baseline(self) -> Settings:
+        """OWASP API2 & API8 生产启动熔断：严禁携带开发默认占位 JWT 密钥或危险 CORS 通配符上线！"""
+        if self.app_env == "production":
+            lowered_key = self.jwt_secret_key.lower()
+            if "dev-only" in lowered_key or "change-me" in lowered_key:
+                raise ValueError(
+                    "生产环境禁止使用开发默认 JWT_SECRET_KEY，请通过 secrets.token_urlsafe(48) 生成强随机密钥！"
+                )
+            if "*" in self.cors_allow_origins:
+                raise ValueError(
+                    "生产环境禁止在 CORS_ALLOW_ORIGINS 中配置通配符 '*'，请明确填写前端白名单域名！"
+                )
+        return self
 
 
 @lru_cache(maxsize=1)

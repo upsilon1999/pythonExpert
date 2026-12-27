@@ -20,6 +20,7 @@ from typing import Any
 
 import redis.asyncio as aioredis
 from fastapi import FastAPI, HTTPException, Query, Request, Response, status
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from flash_commerce.api.routers import auth as auth_router
@@ -66,11 +67,23 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title=settings.app_name,
         description=(
-            "P3 旗舰电商系统 MS-4 可观测性三大支柱演进版 v3.2.0："
-            "容器化双副本 Nginx 网关 + Prometheus 黄金信号 (/metrics) + Grafana 自动大盘 + OpenTelemetry/Jaeger 全链路追踪。"
+            "P3 旗舰电商系统 MS-4 完整毕业交付版 v4.0.0："
+            "高并发防超卖 + Transactional Outbox & DLX 超时关单 + 多阶段安全容器 & Nginx 双副本网关 + "
+            "Prometheus/Grafana/Jaeger 可观测性 + OWASP API Top 10 安全基线加固。"
         ),
-        version="3.2.0",
+        version="4.0.0",
+        docs_url="/docs" if settings.docs_enabled else None,
+        redoc_url="/redoc" if settings.docs_enabled else None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
         lifespan=lifespan,
+    )
+    # 严格白名单 CORS（绝不把 allow_origins=['*'] 与 allow_credentials=True 混用！）
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_allow_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
     )
     # 重要：先注册 RequestContextMiddleware，再挂载 OpenTelemetry（ASGI 中间件后装先执行），
     # 确保 OTel 在最外层先创建 Root Span，使每一条结构化访问日志都能自动带上真实的 trace_id/span_id！
@@ -80,7 +93,7 @@ def create_app() -> FastAPI:
 
     @application.get("/health", tags=["系统探针"], summary="基础健康检查（向后兼容）")
     async def health() -> dict[str, str]:
-        return {"status": "ok", "service": "p3-flash-commerce", "milestone": "MS-4-v3.2.0"}
+        return {"status": "ok", "service": "p3-flash-commerce", "milestone": "MS-4-v4.0.0"}
 
     @application.get("/healthz", tags=["系统探针"], summary="存活探针（Liveness Probe）")
     async def healthz() -> dict[str, Any]:
