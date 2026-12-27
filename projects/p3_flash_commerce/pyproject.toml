@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p3-flash-commerce"
-version = "1.2.0"
-description = "P3 旗舰贯穿项目：高并发秒杀与订单履约后端系统（MS-2 演进 v1.2.0：防击穿缓存 + Redis Lua 原子预扣零超卖 + Idempotency-Key 幂等防重）"
+version = "2.0.0"
+description = "P3 旗舰贯穿项目：高并发秒杀与订单履约后端系统（MS-2 完整交付版：防击穿缓存 + Redis Lua 零超卖 + 幂等防重 + 分布式令牌桶限流 + Locust 压测）"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []

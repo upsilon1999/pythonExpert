@@ -70,6 +70,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             error_code=exc.error_code,
             title=exc.title,
             detail=exc.detail,
+            headers=exc.headers,
         )
 
     @app.exception_handler(RequestValidationError)

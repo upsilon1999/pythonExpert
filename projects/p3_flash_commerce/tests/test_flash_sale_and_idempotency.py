@@ -13,6 +13,7 @@ from flash_commerce.api.dependencies import (
     get_order_repo,
     get_product_cache,
     get_product_repo,
+    get_rate_limiter,
     get_token_blacklist,
     get_user_repo,
 )
@@ -24,6 +25,7 @@ from flash_commerce.repositories.idempotency_store import InMemoryIdempotencySto
 from flash_commerce.repositories.order_repo import InMemoryOrderRepository
 from flash_commerce.repositories.product_cache import InMemoryProductCache
 from flash_commerce.repositories.product_repo import InMemoryProductRepository
+from flash_commerce.repositories.rate_limiter import InMemoryTokenBucketLimiter
 from flash_commerce.repositories.token_blacklist import InMemoryTokenBlacklist
 from flash_commerce.repositories.user_repo import InMemoryUserRepository
 
@@ -37,6 +39,7 @@ async def flash_env():
     product_cache = InMemoryProductCache()
     flash_store = InMemoryFlashSaleStore()
     idem_store = InMemoryIdempotencyStore()
+    rate_limiter = InMemoryTokenBucketLimiter()
     blacklist = InMemoryTokenBlacklist()
 
     app.dependency_overrides[get_user_repo] = lambda: user_repo
@@ -45,6 +48,7 @@ async def flash_env():
     app.dependency_overrides[get_product_cache] = lambda: product_cache
     app.dependency_overrides[get_flash_sale_store] = lambda: flash_store
     app.dependency_overrides[get_idempotency_store] = lambda: idem_store
+    app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
     app.dependency_overrides[get_token_blacklist] = lambda: blacklist
 
     await user_repo.create_user(

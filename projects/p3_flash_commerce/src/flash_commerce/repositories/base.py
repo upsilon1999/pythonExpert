@@ -187,6 +187,29 @@ class IdempotencyStoreProtocol(Protocol):
     async def release(self, *, scope_key: str) -> None: ...
 
 
+@dataclass(slots=True)
+class RateLimitDecision:
+    """令牌桶限流裁决结果（含剩余配额与建议重试等待毫秒数）。"""
+
+    allowed: bool
+    limit: int
+    remaining: int
+    retry_after_ms: int
+
+
+class RateLimiterProtocol(Protocol):
+    """分布式限流器协议（生产 Redis 7 + Lua 令牌桶 / 单测纯内存）。"""
+
+    async def allow(
+        self,
+        *,
+        bucket_key: str,
+        capacity: int,
+        refill_rate: float,
+        requested: int = 1,
+    ) -> RateLimitDecision: ...
+
+
 class AsyncProductRepositoryProtocol(Protocol):
     async def get_by_id(self, product_id: int) -> ProductDTO | None: ...
 

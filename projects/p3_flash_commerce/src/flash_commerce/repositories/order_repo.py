@@ -98,11 +98,13 @@ class SqlAlchemyOrderRepository:
                 await self._session.rollback()
                 raise ProductNotFoundError(f"商品 ID={product_id} 不存在或已下架")
             if product.stock < qty:
-                await self._session.rollback()
-                raise InsufficientStockError(
+                # 铁律：必须在 rollback() 之前读取 ORM 属性，因为 rollback() 会让所有实例属性立刻过期！
+                err_msg = (
                     f"商品 '{product.name}'（SKU={product.sku}）库存不足："
                     f"需要 {qty} 件，仅剩 {product.stock} 件"
                 )
+                await self._session.rollback()
+                raise InsufficientStockError(err_msg)
 
         # 第二遍：原子扣减库存并生成订单与价格快照
         order_items: list[OrderItem] = []

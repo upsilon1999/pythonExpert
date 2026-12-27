@@ -15,6 +15,7 @@ from flash_commerce.api.dependencies import (
     get_flash_sale_store,
     get_idempotency_store,
     get_product_cache,
+    get_rate_limiter,
     get_token_blacklist,
 )
 from flash_commerce.core.config import get_settings
@@ -24,6 +25,7 @@ from flash_commerce.models import Order, Product, User, UserRole
 from flash_commerce.repositories.flash_sale_store import RedisFlashSaleStore
 from flash_commerce.repositories.idempotency_store import RedisIdempotencyStore
 from flash_commerce.repositories.product_cache import NULL_SENTINEL, RedisProductCache
+from flash_commerce.repositories.rate_limiter import RedisTokenBucketLimiter
 from flash_commerce.repositories.token_blacklist import InMemoryTokenBlacklist
 
 pytestmark = pytest.mark.integration
@@ -195,6 +197,7 @@ async def test_pg_and_real_redis7_product_cache_invalidation(
     app.dependency_overrides[get_product_cache] = lambda: RedisProductCache(rds)
     app.dependency_overrides[get_flash_sale_store] = lambda: RedisFlashSaleStore(rds)
     app.dependency_overrides[get_idempotency_store] = lambda: RedisIdempotencyStore(rds)
+    app.dependency_overrides[get_rate_limiter] = lambda: RedisTokenBucketLimiter(rds)
 
     created_pid: int | None = None
     missing_pid = 88888888
@@ -285,9 +288,11 @@ async def test_pg_and_real_redis7_product_cache_invalidation(
                     f"p3:flash:buyers:{created_pid}",
                 ]
             )
-        # 清理本次真实 Redis 幂等键
+        # 清理本次真实 Redis 幂等键与令牌桶限流键
         idem_keys = [k async for k in rds.scan_iter(match="p3:idem:flash:*:pg-redis-real-idem-2026")]
+        rl_keys = [k async for k in rds.scan_iter(match="p3:rl:tb:flash_sale:user:*")]
         keys_to_clean.extend(idem_keys)
+        keys_to_clean.extend(rl_keys)
         if keys_to_clean:
             await rds.delete(*keys_to_clean)
         await rds.aclose()

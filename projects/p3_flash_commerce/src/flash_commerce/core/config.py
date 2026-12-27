@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     product_cache_null_ttl_sec: int = Field(default=30, ge=5, le=600)
     product_cache_lock_ttl_ms: int = Field(default=5000, ge=500, le=30000)
 
+    # MS-2 分布式令牌桶限流配置（默认保护秒杀入口防刷，返回标准 429 + Retry-After）
+    rate_limit_enabled: bool = True
+    flash_sale_rate_capacity: int = Field(default=5, ge=1, le=10000)
+    flash_sale_rate_refill_per_sec: float = Field(default=2.0, gt=0.0, le=10000.0)
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

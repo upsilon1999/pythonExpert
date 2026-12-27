@@ -1,4 +1,4 @@
-# P3-flash-commerce（旗舰贯穿项目｜MS-2 演进 v1.2.0：防击穿缓存 + Redis Lua 零超卖 + 幂等下单）
+# P3-flash-commerce（旗舰贯穿项目｜MS-2 高并发防超卖完整版 v2.0.0）
 
 高并发秒杀与订单履约后端系统，贯穿 **M05-L04 ~ M06-L07** 按工业界真实演进路径分 4 个里程碑（MS-1 ~ MS-4）持续迭代：
 - **✅ MS-1（规范单体完整版 v1.0.0 · `M05-L04 ~ M05-L07`）**：
@@ -6,10 +6,10 @@
   - 全局 RFC 7807 错误契约、`X-Request-ID` 追踪中间件与 `structlog` JSON 日志（`M05-L05`）；
   - 真实 PostgreSQL 16 外层事务 + Savepoint 自动回滚异步集成测试体系（`M05-L06`）；
   - 商品与库存管理、Keyset 不透明游标分页、按主键升序锁库存原子下单、有限状态机（FSM）履约与水平越权（IDOR）防御（`M05-L07` 收官交付！）。
-- **🚧 MS-2（高并发防超卖 · `M06-L01 ~ M06-L03`）**：
-  - 商品详情 Redis 7 防穿透/防击穿/防雪崩与双写失效一致性（`M06-L01` 已落地 v1.1.0）；
-  - 秒杀库存预热 + Redis Lua 原子预扣零超卖 + 一人一单防刷 + `Idempotency-Key` 幂等防重（`M06-L02` 已落地 v1.2.0！）；
-  - 分布式令牌桶限流 + Locust 阶梯压测对比（`M06-L03` 收官 MS-2）；
+- **✅ MS-2（高并发防超卖完整版 v2.0.0 · `M06-L01 ~ M06-L03`）**：
+  - 商品详情 Redis 7 防穿透/防击穿/防雪崩与双写失效一致性（`M06-L01`）；
+  - 秒杀库存预热 + Redis Lua 原子预扣零超卖 + 一人一单防刷 + `Idempotency-Key` 幂等防重（`M06-L02`）；
+  - Redis + Lua 分布式令牌桶限流（HTTP `429 Too Many Requests` + `Retry-After`）+ Locust 压测脚本与 MS-1 vs MS-2 自动化并发压测对比器（`M06-L03` 收官交付！）；
 - **⬜ MS-3（异步削峰与事件驱动 · `M06-L04`）**：RabbitMQ + Celery + Outbox 发件箱 + DLX 15 分钟超时关单；
 - **⬜ MS-4（生产容器化与可观测性 · `M06-L05 ~ M06-L07`）**：多阶段 Dockerfile + Nginx + Prometheus/Grafana/Jaeger + OWASP 安全加固。
 
@@ -27,12 +27,16 @@ docker compose up -d --wait
 alembic upgrade head
 alembic check
 
-# 3. 运行全套 21 条异步测试（15 条高速内存与并发防超卖/防击穿测试 + 6 条真实 PG 16 / Redis 7 集成测试）
+# 3. 运行全套 22 条异步测试（16 条高速内存/并发/限流测试 + 6 条真实 PG 16 / Redis 7 集成测试）
 pytest -v
 
-# 4. 启动 FastAPI 开发服务器，访问 http://127.0.0.1:8000/docs 体验完整 MS-1 电商接口！
-uvicorn flash_commerce.main:app --app-dir src --reload --host 127.0.0.1 --port 8000
+# 4. 一键运行 MS-1 直连 DB vs MS-2 Redis Lua + 限流 并发压测对比报告！
+python .\loadtest\ms1_vs_ms2_benchmark.py
 
-# 5. 学完后清理中间件容器
+# 5. 或启动开发服务器并运行 Locust 阶梯压测（http://127.0.0.1:8089）
+uvicorn flash_commerce.main:app --app-dir src --reload --host 127.0.0.1 --port 8000
+# 新开 PowerShell 窗口：locust -f .\loadtest\locustfile.py --host http://127.0.0.1:8000
+
+# 6. 学完后清理中间件容器
 docker compose down -v
 ```

@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import AsyncIterator, Callable
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from flash_commerce.core.config import Settings, get_settings
-from flash_commerce.core.exceptions import InvalidTokenError
+from flash_commerce.core.exceptions import InvalidTokenError, RateLimitExceededError
 from flash_commerce.core.security import TokenClaims, decode_jwt_token
 from flash_commerce.models.user import UserRole
 from flash_commerce.repositories.base import (
@@ -20,6 +21,7 @@ from flash_commerce.repositories.base import (
     FlashSaleStoreProtocol,
     IdempotencyStoreProtocol,
     ProductCacheProtocol,
+    RateLimiterProtocol,
     TokenBlacklistProtocol,
 )
 from flash_commerce.repositories.flash_sale_store import RedisFlashSaleStore
@@ -27,6 +29,7 @@ from flash_commerce.repositories.idempotency_store import RedisIdempotencyStore
 from flash_commerce.repositories.order_repo import SqlAlchemyOrderRepository
 from flash_commerce.repositories.product_cache import RedisProductCache
 from flash_commerce.repositories.product_repo import SqlAlchemyProductRepository
+from flash_commerce.repositories.rate_limiter import RedisTokenBucketLimiter
 from flash_commerce.repositories.token_blacklist import RedisTokenBlacklist
 from flash_commerce.repositories.user_repo import SqlAlchemyUserRepository
 from flash_commerce.services.auth_service import AuthService
@@ -77,6 +80,10 @@ async def get_flash_sale_store(request: Request) -> FlashSaleStoreProtocol:
 
 async def get_idempotency_store(request: Request) -> IdempotencyStoreProtocol:
     return RedisIdempotencyStore(request.app.state.redis_client)
+
+
+async def get_rate_limiter(request: Request) -> RateLimiterProtocol:
+    return RedisTokenBucketLimiter(request.app.state.redis_client)
 
 
 async def get_auth_service(
@@ -153,3 +160,29 @@ def require_roles(*allowed_roles: UserRole | str) -> Callable[[TokenClaims], Tok
         return claims
 
     return _guard
+
+
+async def enforce_flash_sale_rate_limit(
+    response: Response,
+    claims: Annotated[TokenClaims, Depends(get_current_claims)],
+    limiter: Annotated[RateLimiterProtocol, Depends(get_rate_limiter)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> None:
+    """秒杀接口用户级分布式令牌桶限流守卫：超限返回标准 HTTP 429 + Retry-After 响应头！"""
+    if not settings.rate_limit_enabled:
+        return
+    decision = await limiter.allow(
+        bucket_key=f"flash_sale:user:{claims.user_id}",
+        capacity=settings.flash_sale_rate_capacity,
+        refill_rate=settings.flash_sale_rate_refill_per_sec,
+    )
+    response.headers["X-RateLimit-Limit"] = str(decision.limit)
+    response.headers["X-RateLimit-Remaining"] = str(decision.remaining)
+    if not decision.allowed:
+        retry_sec = max(1, math.ceil(decision.retry_after_ms / 1000.0))
+        raise RateLimitExceededError(
+            f"请求过于频繁，触发秒杀限流保护，请在 {retry_sec} 秒后重试",
+            limit=decision.limit,
+            remaining=decision.remaining,
+            retry_after_sec=retry_sec,
+        )

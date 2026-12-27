@@ -1,0 +1,32 @@
+# ==============================================================================
+# M06-L03 L3 实验室基础设施：Redis + Lua 分布式滑动窗口与令牌桶限流（Redis 7）
+# 路径：demos/M06/L03/docker-compose.yml
+#
+# 端口规划（避免与 P2/P3 及 M06-L01/L02 的 16401/16402 冲突）：
+#   - Redis 7：宿主机 16403 -> 容器 6379
+#
+# 使用方式（Windows 11 PowerShell）：
+#   1. 启动实验容器：docker compose -f .\demos\M06\L03\docker-compose.yml up -d --wait
+#   2. 运行限流实验：python .\demos\M06\L03\rate_limiter_lua.py
+#   3. 停止彻底清理：docker compose -f .\demos\M06\L03\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m06-l03-ratelimit-lab
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: m06_l03_redis
+    ports:
+      - "${M06_L03_REDIS_PORT:-16403}:6379"
+    command:
+      - "redis-server"
+      - "--maxmemory"
+      - "128mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10

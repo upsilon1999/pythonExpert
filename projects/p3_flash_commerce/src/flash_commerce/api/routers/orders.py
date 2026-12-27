@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Query, status
 
 from flash_commerce.api.dependencies import (
+    enforce_flash_sale_rate_limit,
     get_current_claims,
     get_order_service,
     require_roles,
@@ -53,7 +54,8 @@ async def create_order(
     "/flash-sale",
     response_model=OrderPublic,
     status_code=status.HTTP_201_CREATED,
-    summary="高并发秒杀下单（Redis Lua 原子预扣零超卖 + 一人一单 + Idempotency-Key 幂等防重）",
+    dependencies=[Depends(enforce_flash_sale_rate_limit)],
+    summary="高并发秒杀下单（令牌桶限流429 + Redis Lua 零超卖 + 一人一单 + Idempotency-Key 幂等）",
 )
 async def create_flash_sale_order(
     payload: FlashSaleOrderRequest,

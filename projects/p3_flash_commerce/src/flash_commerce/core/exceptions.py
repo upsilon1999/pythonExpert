@@ -10,9 +10,10 @@ class DomainError(Exception):
     error_code: str = "DOMAIN_ERROR"
     title: str = "Domain Rule Violation"
 
-    def __init__(self, detail: str) -> None:
+    def __init__(self, detail: str, *, headers: dict[str, str] | None = None) -> None:
         super().__init__(detail)
         self.detail = detail
+        self.headers = headers
 
 
 class DuplicateUserError(DomainError):
@@ -109,3 +110,26 @@ class IdempotencyInProgressError(DomainError):
     status_code = 409
     error_code = "IDEMPOTENCY_IN_PROGRESS"
     title = "Idempotent Request In Progress"
+
+
+class RateLimitExceededError(DomainError):
+    status_code = 429
+    error_code = "RATE_LIMIT_EXCEEDED"
+    title = "Too Many Requests"
+
+    def __init__(
+        self,
+        detail: str,
+        *,
+        limit: int,
+        remaining: int,
+        retry_after_sec: int,
+    ) -> None:
+        super().__init__(
+            detail,
+            headers={
+                "Retry-After": str(max(1, retry_after_sec)),
+                "X-RateLimit-Limit": str(limit),
+                "X-RateLimit-Remaining": str(max(0, remaining)),
+            },
+        )
