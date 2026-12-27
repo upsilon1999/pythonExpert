@@ -8,14 +8,30 @@ from datetime import UTC, datetime
 from flash_commerce.core.exceptions import OrderAccessDeniedError, OrderNotFoundError
 from flash_commerce.models.order import OrderStatus
 from flash_commerce.models.user import UserRole
-from flash_commerce.repositories.base import AsyncOrderRepositoryProtocol, OrderDTO
+from flash_commerce.repositories.base import (
+    AsyncOrderRepositoryProtocol,
+    OrderDTO,
+    ProductCacheProtocol,
+)
 from flash_commerce.schemas.order import OrderCreateRequest, OrderPublic
 from flash_commerce.schemas.pagination import CursorPage, decode_id_cursor, encode_id_cursor
 
 
 class OrderService:
-    def __init__(self, order_repo: AsyncOrderRepositoryProtocol) -> None:
+    def __init__(
+        self,
+        order_repo: AsyncOrderRepositoryProtocol,
+        product_cache: ProductCacheProtocol | None = None,
+    ) -> None:
         self._orders = order_repo
+        self._product_cache = product_cache
+
+    async def _invalidate_product_caches(self, product_ids: list[int]) -> None:
+        """双写一致性联动：下单扣库存或取消回补库存提交后，主动失效受影响商品详情缓存。"""
+        if self._product_cache is None:
+            return
+        for pid in product_ids:
+            await self._product_cache.delete_product(pid)
 
     @staticmethod
     def _generate_order_no() -> str:
@@ -47,11 +63,13 @@ class OrderService:
             )
         sorted_items = sorted(merged_quantities.items(), key=lambda pair: pair[0])
 
-        return await self._orders.create_order_with_stock_deduction(
+        order = await self._orders.create_order_with_stock_deduction(
             user_id=user_id,
             order_no=self._generate_order_no(),
             items_by_product_id=sorted_items,
         )
+        await self._invalidate_product_caches([pid for pid, _ in sorted_items])
+        return order
 
     async def get_order(
         self,
@@ -115,11 +133,15 @@ class OrderService:
         await self.get_order(
             order_id=order_id, actor_user_id=actor_user_id, actor_role=actor_role
         )
-        return await self._orders.transition_status(
+        cancelled = await self._orders.transition_status(
             order_id=order_id,
             target_status=OrderStatus.CANCELLED,
             restore_stock=True,
         )
+        await self._invalidate_product_caches(
+            sorted({item.product_id for item in cancelled.items})
+        )
+        return cancelled
 
     async def ship_order(self, *, order_id: int) -> OrderDTO:
         """运营/管理员发货操作（RBAC 已在路由层守卫）。"""

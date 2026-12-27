@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Protocol
 
 from flash_commerce.models.order import OrderStatus
@@ -87,6 +88,36 @@ class TokenBlacklistProtocol(Protocol):
     async def revoke(self, jti: str, *, ttl_sec: int) -> None: ...
 
     async def is_revoked(self, jti: str) -> bool: ...
+
+
+class CacheLookupStatus(StrEnum):
+    """缓存查询三态结果：命中真实对象 / 命中防穿透空占位符 / 未命中。"""
+
+    HIT = "hit"
+    NULL_HIT = "null_hit"
+    MISS = "miss"
+
+
+@dataclass(slots=True)
+class ProductCacheLookupResult:
+    status: CacheLookupStatus
+    product: ProductDTO | None = None
+
+
+class ProductCacheProtocol(Protocol):
+    """商品详情缓存与分布式互斥重建锁协议（生产 Redis 7 / 单测纯内存）。"""
+
+    async def get_product(self, product_id: int) -> ProductCacheLookupResult: ...
+
+    async def set_product(self, product: ProductDTO, *, ttl_sec: int) -> None: ...
+
+    async def set_null(self, product_id: int, *, ttl_sec: int) -> None: ...
+
+    async def delete_product(self, product_id: int) -> None: ...
+
+    async def acquire_rebuild_lock(self, product_id: int, *, token: str, ttl_ms: int) -> bool: ...
+
+    async def release_rebuild_lock(self, product_id: int, *, token: str) -> None: ...
 
 
 class AsyncProductRepositoryProtocol(Protocol):

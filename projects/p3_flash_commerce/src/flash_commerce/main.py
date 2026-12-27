@@ -48,11 +48,10 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title=settings.app_name,
         description=(
-            "P3 旗舰电商系统 MS-1 完整规范单体 v1.0.0："
-            "认证与 RBAC / 全局 RFC 7807 异常与 JSON 日志 / 商品与游标分页 / 事务下单与订单状态机 / "
-            "PG 16 Savepoint 集成测试体系。"
+            "P3 旗舰电商系统 MS-2 演进 v1.1.0："
+            "MS-1 规范单体全能力 + 商品详情 Redis 防穿透/防击穿互斥锁/防雪崩随机 TTL 与双写失效一致性。"
         ),
-        version="1.0.0",
+        version="1.1.0",
         lifespan=lifespan,
     )
     application.add_middleware(RequestContextMiddleware)
@@ -60,7 +59,7 @@ def create_app() -> FastAPI:
 
     @application.get("/health", tags=["系统探针"], summary="服务健康检查")
     async def health() -> dict[str, str]:
-        return {"status": "ok", "service": "p3-flash-commerce", "milestone": "MS-1-v1.0.0"}
+        return {"status": "ok", "service": "p3-flash-commerce", "milestone": "MS-2-cache-v1.1.0"}
 
     application.include_router(auth_router.router)
     application.include_router(products_router.router)

@@ -10,10 +10,15 @@ import pytest_asyncio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
-from flash_commerce.api.dependencies import get_db_session, get_token_blacklist
+from flash_commerce.api.dependencies import (
+    get_db_session,
+    get_product_cache,
+    get_token_blacklist,
+)
 from flash_commerce.core.config import get_settings
 from flash_commerce.main import create_app
 from flash_commerce.models import Base
+from flash_commerce.repositories.product_cache import InMemoryProductCache
 from flash_commerce.repositories.token_blacklist import InMemoryTokenBlacklist
 
 
@@ -60,12 +65,14 @@ async def pg_client(pg_session: AsyncSession) -> AsyncIterator[httpx.AsyncClient
     """将真实 PostgreSQL Savepoint 会话通过 dependency_overrides 注入 P3 FastAPI 应用。"""
     app = create_app()
     blacklist = InMemoryTokenBlacklist()
+    product_cache = InMemoryProductCache()
 
     async def _override_db_session() -> AsyncIterator[AsyncSession]:
         yield pg_session
 
     app.dependency_overrides[get_db_session] = _override_db_session
     app.dependency_overrides[get_token_blacklist] = lambda: blacklist
+    app.dependency_overrides[get_product_cache] = lambda: product_cache
     transport = httpx.ASGITransport(app=app)
     try:
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:

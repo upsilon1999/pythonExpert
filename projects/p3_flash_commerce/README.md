@@ -1,4 +1,4 @@
-# P3-flash-commerce（旗舰贯穿项目｜MS-1 规范单体完整版 v1.0.0）
+# P3-flash-commerce（旗舰贯穿项目｜MS-2 演进 v1.1.0：商品详情防击穿缓存改造）
 
 高并发秒杀与订单履约后端系统，贯穿 **M05-L04 ~ M06-L07** 按工业界真实演进路径分 4 个里程碑（MS-1 ~ MS-4）持续迭代：
 - **✅ MS-1（规范单体完整版 v1.0.0 · `M05-L04 ~ M05-L07`）**：
@@ -6,7 +6,9 @@
   - 全局 RFC 7807 错误契约、`X-Request-ID` 追踪中间件与 `structlog` JSON 日志（`M05-L05`）；
   - 真实 PostgreSQL 16 外层事务 + Savepoint 自动回滚异步集成测试体系（`M05-L06`）；
   - 商品与库存管理、Keyset 不透明游标分页、按主键升序锁库存原子下单、有限状态机（FSM）履约与水平越权（IDOR）防御（`M05-L07` 收官交付！）。
-- **⬜ MS-2（高并发防超卖 · `M06-L01 ~ M06-L03`）**：缓存防击穿 + Redis Lua 原子预扣 + 幂等与限流 + Locust 压测；
+- **🚧 MS-2（高并发防超卖 · `M06-L01 ~ M06-L03`）**：
+  - 商品详情 Redis 7 防穿透（`__NULL__` 占位 + 参数校验）、防击穿（`SET NX PX` 互斥重建锁 + Lua 原子释放）、防雪崩（随机 TTL 抖动）与双写失效一致性（`M06-L01` 已落地 v1.1.0！）；
+  - 分布式锁 + Redis Lua 原子预扣库存 + 幂等与限流 + Locust 压测（`M06-L02 ~ M06-L03` 待推进）；
 - **⬜ MS-3（异步削峰与事件驱动 · `M06-L04`）**：RabbitMQ + Celery + Outbox 发件箱 + DLX 15 分钟超时关单；
 - **⬜ MS-4（生产容器化与可观测性 · `M06-L05 ~ M06-L07`）**：多阶段 Dockerfile + Nginx + Prometheus/Grafana/Jaeger + OWASP 安全加固。
 
@@ -24,7 +26,7 @@ docker compose up -d --wait
 alembic upgrade head
 alembic check
 
-# 3. 运行全套 15 条异步测试（10 条高速内存测试 + 5 条真实 PG 16 Savepoint 零脏数据集成测试）
+# 3. 运行全套 19 条异步测试（13 条高速内存与 200 并发防击穿测试 + 6 条真实 PG 16 / Redis 7 集成测试）
 pytest -v
 
 # 4. 启动 FastAPI 开发服务器，访问 http://127.0.0.1:8000/docs 体验完整 MS-1 电商接口！

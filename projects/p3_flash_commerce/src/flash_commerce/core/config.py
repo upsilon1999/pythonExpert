@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     jwt_access_expire_minutes: int = Field(default=15, ge=1, le=120)
     jwt_refresh_expire_days: int = Field(default=7, ge=1, le=30)
 
+    # MS-2 高并发商品详情缓存防穿透/防击穿/防雪崩参数
+    product_cache_ttl_sec: int = Field(default=300, ge=5, le=86400)
+    product_cache_jitter_sec: int = Field(default=60, ge=0, le=3600)
+    product_cache_null_ttl_sec: int = Field(default=30, ge=5, le=600)
+    product_cache_lock_ttl_ms: int = Field(default=5000, ge=500, le=30000)
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

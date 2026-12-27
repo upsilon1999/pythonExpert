@@ -1,0 +1,49 @@
+# ==============================================================================
+# M06-L01 L3 实验室基础设施：高并发缓存三大灾难与双写一致性（PG 16 + Redis 7）
+# 路径：demos/M06/L01/docker-compose.yml
+#
+# 端口规划（避免与 P2/P3 及 M04~M05 所有实验端口冲突）：
+#   - PostgreSQL 16：宿主机 15461 -> 容器 5432
+#   - Redis 7      ：宿主机 16401 -> 容器 6379
+#
+# 使用方式（Windows 11 PowerShell）：
+#   1. 启动实验容器：docker compose -f .\demos\M06\L01\docker-compose.yml up -d --wait
+#   2. 运行实证实验：python .\demos\M06\L01\cache_stampede_lab.py
+#   3. 停止彻底清理：docker compose -f .\demos\M06\L01\docker-compose.yml down -v
+# ==============================================================================
+
+name: pyexpert-m06-l01-cache-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: m06_l01_cache_postgres
+    ports:
+      - "${M06_L01_PG_PORT:-15461}:5432"
+    environment:
+      POSTGRES_USER: "${M06_L01_PG_USER:-cache_user}"
+      POSTGRES_PASSWORD: "${M06_L01_PG_PASS:-cache_pass}"
+      POSTGRES_DB: "${M06_L01_PG_DB:-cache_shop_db}"
+      TZ: "Asia/Shanghai"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${M06_L01_PG_USER:-cache_user} -d ${M06_L01_PG_DB:-cache_shop_db}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    container_name: m06_l01_cache_redis
+    ports:
+      - "${M06_L01_REDIS_PORT:-16401}:6379"
+    command:
+      - "redis-server"
+      - "--maxmemory"
+      - "128mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10

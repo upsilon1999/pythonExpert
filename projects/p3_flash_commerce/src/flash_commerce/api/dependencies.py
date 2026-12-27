@@ -17,9 +17,11 @@ from flash_commerce.repositories.base import (
     AsyncOrderRepositoryProtocol,
     AsyncProductRepositoryProtocol,
     AsyncUserRepositoryProtocol,
+    ProductCacheProtocol,
     TokenBlacklistProtocol,
 )
 from flash_commerce.repositories.order_repo import SqlAlchemyOrderRepository
+from flash_commerce.repositories.product_cache import RedisProductCache
 from flash_commerce.repositories.product_repo import SqlAlchemyProductRepository
 from flash_commerce.repositories.token_blacklist import RedisTokenBlacklist
 from flash_commerce.repositories.user_repo import SqlAlchemyUserRepository
@@ -61,6 +63,10 @@ async def get_token_blacklist(request: Request) -> TokenBlacklistProtocol:
     return RedisTokenBlacklist(request.app.state.redis_client)
 
 
+async def get_product_cache(request: Request) -> ProductCacheProtocol:
+    return RedisProductCache(request.app.state.redis_client)
+
+
 async def get_auth_service(
     user_repo: Annotated[AsyncUserRepositoryProtocol, Depends(get_user_repo)],
     blacklist: Annotated[TokenBlacklistProtocol, Depends(get_token_blacklist)],
@@ -71,14 +77,21 @@ async def get_auth_service(
 
 async def get_product_service(
     product_repo: Annotated[AsyncProductRepositoryProtocol, Depends(get_product_repo)],
+    product_cache: Annotated[ProductCacheProtocol, Depends(get_product_cache)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> ProductService:
-    return ProductService(product_repo=product_repo)
+    return ProductService(
+        product_repo=product_repo,
+        product_cache=product_cache,
+        settings=settings,
+    )
 
 
 async def get_order_service(
     order_repo: Annotated[AsyncOrderRepositoryProtocol, Depends(get_order_repo)],
+    product_cache: Annotated[ProductCacheProtocol, Depends(get_product_cache)],
 ) -> OrderService:
-    return OrderService(order_repo=order_repo)
+    return OrderService(order_repo=order_repo, product_cache=product_cache)
 
 
 def get_current_claims(
